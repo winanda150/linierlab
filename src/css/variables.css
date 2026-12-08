@@ -1,30 +1,87 @@
 /* =========================================================
-   VARIABLES.CSS - Design Tokens & Konfigurasi Global
+   VARIABLES.CSS - LinierLab Design Tokens
    ========================================================= */
 
 :root {
+  /* Brand & Accent */
   --primary: #2563eb;
   --primary-hover: #1d4ed8;
+  --primary-deep: #1e40af;
+  --primary-soft: #eff6ff;
+  --primary-border: #bfdbfe;
 
-  --bg-page: #f8fafc;
+  --indigo: #4f46e5;
+  --indigo-soft: #eef2ff;
+
+  --emerald: #059669;
+  --emerald-deep: #065f46;
+  --emerald-soft: #ecfdf5;
+  --emerald-border: #a7f3d0;
+
+  --amber: #d97706;
+  --amber-deep: #92400e;
+  --amber-soft: #fffbeb;
+  --amber-border: #fde68a;
+
+  --danger: #dc2626;
+  --danger-deep: #991b1b;
+  --danger-soft: #fef2f2;
+  --danger-border: #fecaca;
+
+  /* Sidebar Light Slate Palette */
+  --sidebar-w: 268px;
+  --sidebar-bg: #ffffff;
+  --sidebar-surface: #f8fafc;
+  --sidebar-border: #e2e8f0;
+  --sidebar-text: #334155;
+  --sidebar-text-strong: #0f172a;
+  --sidebar-muted: #64748b;
+  --sidebar-hover-bg: #f1f5f9;
+  --sidebar-active-bg: #eff6ff;
+  --sidebar-active-border: #bfdbfe;
+  --sidebar-active-text: #1e40af;
+
+  /* Workspace Surfaces */
+  --bg-page: #f4f7fb;
   --bg-card: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-muted: #f1f5f9;
+  --bg-topbar: rgba(255, 255, 255, 0.86);
+
   --text-main: #0f172a;
+  --text-secondary: #334155;
   --text-muted: #64748b;
+
+  --border-subtle: #e2e8f0;
   --border-color: #cbd5e1;
 
-  --radius-lg: 16px;
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  /* Radii & Shadows */
+  --radius-xl: 18px;
+  --radius-lg: 14px;
   --radius-md: 10px;
-  --radius-sm: 6px;
-  --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.03);
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --radius-sm: 8px;
 
-  /* Ukuran Sel Matriks Augmented */
-  --matrix-cell-w: 64px;
-  --matrix-cell-h: 48px;
-  --matrix-gap: 0.85rem;
-  --matrix-div-margin: 0.5rem;
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.035);
+  --shadow-sm: 0 2px 8px -2px rgba(15, 23, 42, 0.055), 0 1px 2px rgba(15, 23, 42, 0.03);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 10px 28px -10px rgba(15, 23, 42, 0.07);
+  --shadow-primary: 0 6px 16px -4px rgba(37, 99, 235, 0.32);
 
-  /* Kontainer & Responsivitas */
-  --container-max-w: 860px;
-  --card-padding: 1.75rem;
+  /* Scrollbar Tokens */
+  --scrollbar-thumb: #94a3b8;
+  --scrollbar-thumb-hover: #64748b;
+  --scrollbar-track: #f1f5f9;
+
+  /* Matrix Cell Sizing */
+  --matrix-cell-w: 62px;
+  --matrix-cell-h: 46px;
+  --matrix-gap: 0.75rem;
+  --matrix-div-margin: 0.45rem;
+
+  /* Layout */
+  --workspace-max-w: 1140px;
+  --card-padding: 1.5rem;
 }

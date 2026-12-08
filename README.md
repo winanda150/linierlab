@@ -1,53 +1,65 @@
-# Kalkulator Aljabar Linier
+# LinierLab - Studio Komputasi Aljabar Linier
 
-Aplikasi web interaktif berbasis HTML, CSS, dan JavaScript murni untuk perhitungan aritmatika cepat pecahan eksak serta penyelesaian **Sistem Persamaan Linear (SPL)** menggunakan **Operasi Baris Elementer (OBE)** dengan metode **Eliminasi Gauss** dan **Eliminasi Gauss-Jordan**, dilengkapi fitur **AI Matrix Modeler** berbasis Google Gemini API.
+**LinierLab** adalah aplikasi web interaktif bergaya *dashboard* berbasis HTML, CSS, dan JavaScript murni (tanpa *bundler* / *zero-build*) untuk komputasi dan penyelesaian masalah Aljabar Linier, mulai dari aritmatika pecahan eksak, operasi matriks dasar, **analisis & operasi vektor (`R²` dan `R³`)**, hingga penyelesaian **Sistem Persamaan Linear (SPL)** menggunakan **Operasi Baris Elementer (OBE)** dengan **Eliminasi Gauss**, **Gauss-Jordan**, dan **AI Matrix Modeler** berbasis Google Gemini API.
 
 ## Fitur Utama
 
-1. **Kalkulator Aritmatika & Aljabar Cepat**
-   - Mendukung perkalian implisit kurung bertingkat, persentase, pangkat, serta evaluasi otomatis ke angka desimal dan pecahan paling sederhana secara presisi.
-2. **Penyelesaian Sistem Persamaan Linear (2x2, 3x3, 4x4)**
+1. **Kalkulator Cepat (Aritmatika & Aljabar)**
+   - Mendukung perkalian implisit kurung bertingkat, persentase, pangkat, koma desimal, serta evaluasi otomatis ke angka desimal dan pecahan eksak paling sederhana.
+   - Dilengkapi tombol salin hasil sekali klik dan pintasan papan ketik (`Enter`, `Escape`).
+2. **Operasi Matriks Dasar (`2×2` hingga `5×5`)**
+   - Mendukung **Penjumlahan** (`A + B`), **Pengurangan** (`A − B`), **Kombinasi Pengali Skalar** (`k₁A ± k₂B`), serta **Perkalian Matriks** (`A × B` dan `B × A`) beserta langkah perhitungan rinci elemen per elemen.
+   - Mendukung input bilangan bulat, negatif, desimal, pecahan (`a/b`), serta tombol tukar posisi & isi matriks (`A ↔ B`).
+3. **Vektor (`R²` & `R³`) dengan Alur Penyelesaian Berurutan**
+   - Mendukung **Operasi Dasar & Kombinasi Linear** (`u + v`, `u − v`, `k₁u ± k₂v`), **Besar/Panjang Vektor** (`|v|`) dengan penyederhanaan bentuk akar eksak (`a√b`), **Vektor Dua Titik** (`P₁P₂ = OP₂ − OP₁`), **Kesamaan Dua Vektor** (`p = q`), serta **Soal Cerita Perpindahan** arah mata angin.
+   - Menampilkan setiap vektor hasil dalam **3 notasi setara** (kolom, baris, dan basis satuan `i, j, k`), lengkap dengan **visualisasi bidang koordinat `R²` (SVG)** dan tombol contoh cepat perhitungan vektor.
+4. **Penyelesaian Sistem Persamaan Linear (2×2, 3×3, 4×4)**
    - Mendukung input koefisien bilangan bulat, desimal, maupun pecahan (`a/b`).
    - Menampilkan langkah demi langkah **Operasi Baris Elementer (OBE)** secara berurutan (pertukaran baris, normalisasi pivot, eliminasi kolom) lengkap dengan notasi pecahan vertikal bertumpuk.
    - Menyertakan **Tahap Substitusi Balik** terstruktur untuk metode Eliminasi Gauss.
-3. **AI Matrix Modeler (Soal Cerita)**
-   - Ekstraksi otomatis variabel, model persamaan linear standar lengkap, dan matriks augmented `[ A | k ]` dari teks cerita maupun unggahan foto/tangkapan layar soal.
-   - Dilengkapi **Smart Cache** lokal (`localStorage`) untuk menghemat penggunaan kuota API.
-4. **Desain Responsif Penuh**
-   - Dioptimalkan untuk layar ultra-kecil (`320px`), ponsel pintar, tablet, hingga layar desktop resolusi tinggi (`1200px+`).
+5. **AI Matrix Modeler (Soal Cerita)**
+   - Ekstraksi otomatis variabel, model persamaan linear standar lengkap, dan matriks augmented `[ A | k ]` dari teks cerita maupun unggahan foto/tangkapan layar/PDF soal.
+   - Dilengkapi **Smart Cache** lokal (`localStorage`) untuk menghemat penggunaan kuota API serta animasi progres unggahan berbasis GSAP 3.
+6. **Desain Modern & Responsif Penuh**
+   - Arsitektur CSS modular berbasis *design tokens*, mendukung navigasi keyboard penuh (`Tab`, `ArrowLeft`/`ArrowRight`), serta dioptimalkan dari layar `320px` hingga desktop `1200px+`.
 
 ## Struktur Folder Proyek
 
 ```text
 web-matematika/
-├── index.html                         # Halaman utama (root untuk GitHub Pages)
-├── README.md                          # Dokumentasi proyek
-├── .gitignore                         # Daftar berkas yang diabaikan Git
+├── index.html                          # Halaman utama (root untuk GitHub Pages & Live Server)
+├── README.md                           # Dokumentasi arsitektur dan panduan proyek
+├── .gitignore                          # Daftar berkas/folder yang diabaikan Git
 ├── .vscode/
-│   └── settings.json                  # Konfigurasi port Live Server (5501)
+│   └── settings.json                   # Konfigurasi port Live Server (5501)
 ├── assets/
 │   └── icons/
-│       └── favicon.svg                # Ikon tab browser SVG
+│       └── favicon.svg                 # Ikon aplikasi & tab browser (SVG)
 ├── src/
 │   ├── css/
-│   │   ├── variables.css              # Design tokens & variabel ukuran matriks
-│   │   ├── base.css                   # Reset CSS, background, & utilitas (.hidden, .sr-only)
-│   │   ├── components.css             # Header, navigasi tab, kartu, tombol, & notasi pecahan
-│   │   ├── calculator.css             # Layar & keypad Kalkulator Cepat
-│   │   ├── spl-obe.css                # Grid matriks, kurung siku, langkah OBE & substitusi balik
-│   │   ├── ai-modeler.css             # Panel soal cerita AI, dropzone & banner kuota
-│   │   └── responsive.css             # Breakpoint responsif 320px hingga 1200px+
+│   │   ├── variables.css               # Design tokens (warna, tipografi, elevasi, scrollbar, ukuran grid)
+│   │   ├── base.css                    # Reset CSS, latar, aksesibilitas & scrollbar standar
+│   │   ├── dashboard.css               # Shell dashboard (sidebar, topbar, beranda, mobile drawer)
+│   │   ├── components.css              # Kartu, tombol, kontrol bersama, error box & pecahan
+│   │   ├── calculator.css              # Layar & keypad Kalkulator Cepat
+│   │   ├── matrix-operations.css       # Panel ganda matriks, pengali skalar & hasil operasi matriks
+│   │   ├── vector-operations.css       # Panel vektor R²/R³, kurung kolom, bentuk akar & grafik SVG
+│   │   ├── spl-obe.css                 # Matriks augmented, solusi SPL, langkah OBE & substitusi balik
+│   │   ├── ai-modeler.css              # Panel soal cerita AI, dropzone, banner kuota & lightbox modal
+│   │   └── responsive.css              # Breakpoint responsif (320px hingga 1200px+)
 │   └── js/
 │       ├── core/
-│       │   └── fraction.js            # Kelas aritmatika pecahan eksak & pemformatan angka
+│       │   ├── dom-utils.js            # Utilitas DOM aman (escapeHtml, clearElement, pecahan pembagian)
+│       │   ├── fraction.js             # Kelas aritmatika pecahan eksak (Frac) & pemformatan angka
+│       │   └── math-helpers.js         # Penyederhana bentuk akar eksak & parser notasi/persamaan vektor
 │       ├── modules/
-│       │   ├── quick-calculator.js    # Parser ekspresi & kontrol keypad
-│       │   ├── spl-solver.js          # Solver Eliminasi Gauss, Gauss-Jordan & UI OBE
-│       │   ├── upload-animator.js     # Animasi upload GSAP 3, laser scan & lightbox pratinjau
-│       │   └── ai-story-modeler.js    # Integrasi Gemini AI, Smart Cache & normalisasi
-│       └── main.js                    # Inisialisasi aplikasi & navigasi tab
-└── docs/
-    └── materi-aljabar/                # Materi referensi kuliah (PDF)
+│       │   ├── quick-calculator.js     # Parser ekspresi matematika & kontrol keypad
+│       │   ├── matrix-operations.js    # Mesin operasi matriks & pengali skalar beserta UI-nya
+│       │   ├── vector-operations.js    # Mesin operasi vektor R²/R³, langkah berurutan & grafik SVG
+│       │   ├── spl-solver.js           # Solver Eliminasi Gauss, Gauss-Jordan & renderer langkah OBE
+│       │   ├── upload-animator.js      # Animasi upload GSAP 3, laser scan & lightbox pratinjau
+│       │   └── ai-story-modeler.js     # Integrasi Gemini AI, Smart Cache & normalisasi pemodelan
+│       └── main.js                     # Titik masuk aplikasi, navigasi tab & penghubung modul
 ```
 
 ## Cara Menjalankan Secara Lokal

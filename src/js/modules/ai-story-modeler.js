@@ -20,28 +20,7 @@
         return (h >>> 0).toString(36);
     }
 
-    function escapeSafeHtml(str) {
-        if (App.Core && typeof App.Core.escapeHtml === "function") {
-            return App.Core.escapeHtml(str);
-        }
-        if (str === null || str === undefined) return "";
-        return String(str).replace(/[&<>"']/g, (ch) => {
-            switch (ch) {
-                case "&":
-                    return "&amp;";
-                case "<":
-                    return "&lt;";
-                case ">":
-                    return "&gt;";
-                case '"':
-                    return "&quot;";
-                case "'":
-                    return "&#39;";
-                default:
-                    return ch;
-            }
-        });
-    }
+    const escapeHtml = (App.Core && App.Core.escapeHtml) || ((s) => String(s ?? ""));
 
     function inferMimeType(file) {
         if (file && file.type) return file.type;
@@ -89,6 +68,20 @@
     function parseMatrixScalar(val) {
         if (typeof val === "number") return isFinite(val) ? (val === 0 ? 0 : val) : 0;
         if (typeof val === "string") {
+            const parseNumericInput = App.Core && App.Core.parseNumericInput;
+            if (typeof parseNumericInput === "function") {
+                const parsed = parseNumericInput(val);
+                if (parsed.valid) {
+                    if (typeof parsed.value === "number") {
+                        return parsed.value === 0 ? 0 : parsed.value;
+                    }
+                    if (typeof parsed.value === "string" && parsed.value.includes("/")) {
+                        const [topStr, botStr] = parsed.value.split("/");
+                        const res = Number(topStr) / Number(botStr);
+                        return isFinite(res) ? (res === 0 ? 0 : res) : 0;
+                    }
+                }
+            }
             const trimmed = val.trim();
             if (trimmed.includes("/")) {
                 const parts = trimmed.split("/");
@@ -132,21 +125,23 @@
 
     function formatStandardEquationsFromMatrix(matrix) {
         if (!Array.isArray(matrix) || matrix.length === 0) return [];
+        const fmt = App.Core && App.Core.formatNumberWithCommas;
+        const formatVal = (v) => (typeof fmt === "function" ? fmt(v) : String(v));
         const dim = matrix.length;
         return matrix.map((row) => {
             let lhs = "";
             for (let c = 0; c < dim; c++) {
                 const val = parseMatrixScalar(row[c]);
                 if (c === 0) {
-                    lhs += `${val}x${c + 1}`;
+                    lhs += `${formatVal(val)}x${c + 1}`;
                 } else if (val < 0) {
-                    lhs += ` - ${Math.abs(val)}x${c + 1}`;
+                    lhs += ` - ${formatVal(Math.abs(val))}x${c + 1}`;
                 } else {
-                    lhs += ` + ${val}x${c + 1}`;
+                    lhs += ` + ${formatVal(val)}x${c + 1}`;
                 }
             }
             const kVal = parseMatrixScalar(row[dim]);
-            return `${lhs} = ${kVal}`;
+            return `${lhs} = ${formatVal(kVal)}`;
         });
     }
 
@@ -470,31 +465,12 @@ Output WAJIB JSON murni:
 
         function setApiStatusUi(status = "active") {
             if (!apiStatusBadge) return;
-            const dot = apiStatusBadge.querySelector(".api-status-dot");
             const text = apiStatusText || apiStatusBadge.querySelector(".api-status-text");
+            const isLimit = status === "limit";
 
-            if (status === "limit") {
-                if (dot) {
-                    dot.style.background = "#f59e0b";
-                    dot.style.boxShadow = "0 0 0 2px rgba(245, 158, 11, 0.25)";
-                }
-                if (text) {
-                    text.textContent = "Antrean Kuota AI Penuh";
-                    text.style.color = "#b45309";
-                }
-                apiStatusBadge.style.background = "#fffbeb";
-                apiStatusBadge.style.borderColor = "#fde68a";
-            } else {
-                if (dot) {
-                    dot.style.background = "#10b981";
-                    dot.style.boxShadow = "0 0 0 2px rgba(16, 185, 129, 0.2)";
-                }
-                if (text) {
-                    text.textContent = "Gemini AI Terhubung";
-                    text.style.color = "#15803d";
-                }
-                apiStatusBadge.style.background = "#f0fdf4";
-                apiStatusBadge.style.borderColor = "#bbf7d0";
+            apiStatusBadge.classList.toggle("is-limit", isLimit);
+            if (text) {
+                text.textContent = isLimit ? "Antrean Kuota AI Penuh" : "Gemini AI Terhubung";
             }
         }
 
@@ -515,35 +491,36 @@ Output WAJIB JSON murni:
                     : isLocal
                       ? "Metode Soal: Eliminasi Gauss-Jordan"
                       : "Metode AI: Eliminasi Gauss-Jordan";
-                aiMethodBadge.style.background = isGauss ? "#eff6ff" : "#f0fdf4";
-                aiMethodBadge.style.color = isGauss ? "#1d4ed8" : "#166534";
-                aiMethodBadge.style.borderColor = isGauss ? "#bfdbfe" : "#bbf7d0";
+                aiMethodBadge.classList.toggle("is-gauss", isGauss);
+                aiMethodBadge.classList.toggle("is-jordan", !isGauss);
             }
 
             if (aiStoryVariables) {
-                aiStoryVariables.innerHTML = "";
                 if (Array.isArray(data.variables)) {
-                    data.variables.forEach((v) => {
+                    const items = data.variables.map((v) => {
                         const li = document.createElement("li");
                         li.textContent = formatConciseVariableDesc(v);
-                        aiStoryVariables.appendChild(li);
+                        return li;
                     });
+                    aiStoryVariables.replaceChildren(...items);
+                } else {
+                    aiStoryVariables.replaceChildren();
                 }
             }
 
             if (aiStoryEquations) {
-                aiStoryEquations.innerHTML = "";
                 const eqList =
                     Array.isArray(data.matrix) && data.matrix.length > 0
                         ? formatStandardEquationsFromMatrix(data.matrix)
                         : Array.isArray(data.equations)
                           ? data.equations
                           : [];
-                eqList.forEach((eq) => {
+                const eqNodes = eqList.map((eq) => {
                     const eqDiv = document.createElement("div");
                     eqDiv.textContent = eq;
-                    aiStoryEquations.appendChild(eqDiv);
+                    return eqDiv;
                 });
+                aiStoryEquations.replaceChildren(...eqNodes);
             }
 
             if (aiStoryExplanation) {
@@ -739,7 +716,7 @@ Output WAJIB JSON murni:
                     if (splApi) {
                         splApi.showSplError(`
               <div class="error-title">Gagal Memuat Gambar Soal</div>
-              <div class="error-desc">${escapeSafeHtml(err.message || "Berkas tidak dapat diproses.")}</div>
+              <div class="error-desc">${escapeHtml(err.message || "Berkas tidak dapat diproses.")}</div>
             `);
                     }
                 });
@@ -919,7 +896,7 @@ Output WAJIB JSON murni:
                     } else if (splApi) {
                         splApi.showSplError(`
               <div class="error-title">Gagal Menganalisis Soal Cerita</div>
-              <div class="error-desc">${escapeSafeHtml(err.message || "Terjadi kesalahan saat menganalisis soal.")}</div>
+              <div class="error-desc">${escapeHtml(err.message || "Terjadi kesalahan saat menganalisis soal.")}</div>
             `);
                     }
                 } finally {

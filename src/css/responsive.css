@@ -1,88 +1,114 @@
 /* =========================================================
-   RESPONSIVE.CSS - Sistem Responsif Penuh (320px s/d 1200px+)
+   RESPONSIVE.CSS - Sistem Responsif Dashboard LinierLab (320px - 1440px+)
    ========================================================= */
 
-/* 1. LAYAR LEBAR / DESKTOP BESAR (>= 1200px) */
-@media (min-width: 1200px) {
+/* 1. LAYAR LEBAR (>= 1280px) */
+@media (min-width: 1280px) {
   :root {
-    --container-max-w: 920px;
-    --card-padding: 2.25rem;
-  }
-
-  .card {
-    border-radius: 20px;
-    box-shadow: 0 20px 40px -15px rgba(15, 23, 42, 0.07), 0 0 0 1px rgba(226, 232, 240, 0.85);
-  }
-
-  #section-calc {
-    max-width: 450px;
+    --workspace-max-w: 1180px;
+    --card-padding: 1.75rem;
   }
 
   .calc-btn {
-    height: 56px;
-    font-size: 1.25rem;
-    gap: 0.65rem;
+    min-block-size: 56px;
+    font-size: 1.24rem;
   }
 }
 
-/* 2. DESKTOP STANDAR & LAPTOP (769px - 1199px) */
-@media (min-width: 769px) {
-  .ai-story-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 1.25rem;
+/* 2. TABLET BESAR / LAPTOP KECIL (<= 1100px) */
+@media (max-width: 1100px) {
+  .calc-dashboard-grid {
+    grid-template-columns: 1fr;
   }
 
-  .quota-options-grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
+  .calc-panel-card {
+    max-width: 460px;
   }
 
-  .control-row {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
+  .vec-result-split {
+    grid-template-columns: 1fr;
+  }
+
+  .vec-plot-sticky {
+    position: static;
   }
 }
 
-/* 3. TABLET & PHABLET (<= 768px) */
-@media (max-width: 768px) {
+/* 3. BREAKPOINT SIDEBAR -> DRAWER MOBILE (<= 960px) */
+@media (max-width: 960px) {
+  html,
   body {
-    padding: 1.5rem 1rem;
+    height: auto;
+    overflow: visible;
   }
 
-  .container {
-    gap: 1.1rem;
+  .app-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
   }
 
-  .card {
-    padding: 1.4rem 1.25rem;
-    border-radius: 14px;
+  .app-workspace {
+    height: auto;
+    overflow-y: visible;
+    overscroll-behavior: auto;
   }
 
-  :root {
-    --matrix-cell-w: 58px;
-    --matrix-cell-h: 46px;
-    --matrix-gap: 0.65rem;
-    --matrix-div-margin: 0.4rem;
+  .app-sidebar {
+    display: none;
   }
 
-  .main-nav {
-    padding: 0.3rem;
+  .mobile-menu-btn {
+    display: inline-flex;
   }
 
-  .nav-tab {
-    padding: 0.65rem 0.85rem;
-    font-size: 0.88rem;
+  .app-topbar {
+    padding: 0.75rem 1.15rem;
   }
 
-  .calc-btn {
-    height: 50px;
-    font-size: 1.18rem;
+  .app-main {
+    padding: 1.15rem 1.15rem 2rem;
+  }
+
+  .overview-stats-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-/* 4. MOBILE SEDANG / LANDSCAPE (<= 600px) */
-@media (max-width: 600px) {
+/* 4. TABLET & PHABLET (<= 768px) */
+@media (max-width: 768px) {
+  :root {
+    --matrix-cell-w: 56px;
+    --matrix-const-w: 94px;
+    --matrix-cell-h: 44px;
+    --matrix-gap: 0.6rem;
+    --matrix-div-margin: 0.35rem;
+    --card-padding: 1.25rem;
+  }
+
+  .ai-story-grid,
+  .quota-options-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .overview-hero {
+    padding: 1.35rem 1.25rem;
+  }
+}
+
+/* 5. MOBILE SEDANG (<= 640px) */
+@media (max-width: 640px) {
+  .topbar-chip {
+    display: none;
+  }
+
+  .overview-stats-row,
+  .module-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
   .control-row {
     flex-direction: column;
     align-items: flex-start;
@@ -98,17 +124,7 @@
     flex: 1 1 auto;
     text-align: center;
     padding: 0.4rem 0.65rem;
-    font-size: 0.82rem;
-  }
-
-  .ai-story-grid {
-    grid-template-columns: 1fr;
-    gap: 0.85rem;
-  }
-
-  .quota-options-grid {
-    grid-template-columns: 1fr;
-    gap: 0.65rem;
+    font-size: 0.81rem;
   }
 
   .story-action-row {
@@ -130,7 +146,7 @@
   .back-sub-step-label {
     min-width: unset;
     font-size: 0.82rem;
-    color: #1e40af;
+    color: var(--primary-deep);
   }
 
   .back-sub-math-expr {
@@ -140,12 +156,7 @@
     overflow-x: auto;
   }
 
-  .obe-step-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.45rem;
-  }
-
+  .obe-step-header,
   .back-sub-step-header {
     flex-direction: column;
     align-items: flex-start;
@@ -153,134 +164,76 @@
   }
 }
 
-/* 5. MOBILE STANDAR (<= 480px) */
+/* 6. MOBILE STANDAR (<= 480px) */
 @media (max-width: 480px) {
-  body {
-    padding: 1rem 0.55rem;
+  .app-topbar {
+    padding: 0.65rem 0.85rem;
   }
 
-  .container {
-    gap: 0.95rem;
+  .app-main {
+    padding: 0.9rem 0.75rem 1.5rem;
   }
 
   .card {
-    padding: 1.15rem 0.85rem;
-    border-radius: 12px;
-  }
-
-  .badge-tag {
-    font-size: 0.72rem;
-    padding: 0.22rem 0.7rem;
-  }
-
-  .main-nav {
-    padding: 0.25rem;
-    gap: 0.25rem;
-  }
-
-  .nav-tab {
-    padding: 0.6rem 0.5rem;
-    font-size: 0.82rem;
-    gap: 0.35rem;
+    padding: 1.05rem 0.85rem;
+    border-radius: var(--radius-lg);
   }
 
   :root {
-    --matrix-cell-w: 48px;
-    --matrix-cell-h: 42px;
-    --matrix-gap: 0.4rem;
-    --matrix-div-margin: 0.3rem;
+    --matrix-cell-w: 46px;
+    --matrix-const-w: 84px;
+    --matrix-cell-h: 40px;
+    --matrix-gap: 0.38rem;
+    --matrix-div-margin: 0.25rem;
   }
 
   .augmented-input-container {
-    padding: 1rem 0.5rem;
+    padding: 0.9rem 0.45rem;
   }
 
   .augmented-cell-input {
-    font-size: 0.95rem;
+    font-size: 0.94rem;
   }
 
   .calculator-screen {
-    padding: 1rem 1rem;
-    min-height: 115px;
-    border-radius: 12px;
-  }
-
-  .calculator-keypad {
-    gap: 0.42rem;
+    padding: 0.85rem 0.95rem;
+    min-block-size: 120px;
   }
 
   .calc-btn {
-    height: 48px;
-    font-size: 1.12rem;
-    border-radius: 8px;
-  }
-
-  .spl-solution-card {
-    padding: 1.15rem 0.85rem;
-    border-radius: 12px;
-  }
-
-  .spl-solution-title {
-    font-size: 0.78rem;
-    margin-bottom: 0.65rem;
-  }
-
-  .spl-solution-values {
-    font-size: 1.35rem;
-    gap: 0.65rem;
-  }
-
-  .spl-var-item {
-    padding: 0.28rem 0.65rem;
+    min-block-size: 46px;
     font-size: 1.1rem;
   }
 
-  .quota-limit-card {
-    padding: 1rem 0.85rem;
-    border-radius: 12px;
+  .spl-solution-card {
+    padding: 1.1rem 0.85rem;
   }
 
-  .quota-card-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.35rem;
+  .spl-solution-values {
+    font-size: 1.28rem;
+    gap: 0.6rem;
   }
 
-  .quota-retry-btn {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .quota-footer-tip {
-    text-align: center;
-    width: 100%;
-    display: block;
+  .spl-var-item {
+    padding: 0.28rem 0.62rem;
+    font-size: 1.05rem;
   }
 
   .augmented-table td {
-    padding: 0.35rem 0.45rem;
-    min-width: 38px;
-    font-size: 0.9rem;
+    padding: 0.34rem 0.42rem;
+    min-width: 36px;
+    font-size: 0.88rem;
   }
 
   .file-preview-card {
     flex-wrap: wrap;
-    gap: 0.75rem;
-    padding: 0.85rem;
+    gap: 0.7rem;
+    padding: 0.8rem;
   }
 
   .preview-thumb-wrap {
-    width: 62px;
-    height: 62px;
-  }
-
-  .preview-status-row {
-    gap: 0.35rem;
-  }
-
-  .upload-percent-badge {
-    font-size: 0.72rem;
-    padding: 0.1rem 0.42rem;
+    width: 60px;
+    height: 60px;
   }
 
   .preview-actions {
@@ -293,126 +246,36 @@
   }
 }
 
-/* 6. MOBILE PALING KECIL (<= 360px, e.g. 320px) */
+/* 7. MOBILE KECIL (<= 360px) */
 @media (max-width: 360px) {
-  body {
-    padding: 0.65rem 0.35rem;
-  }
-
-  .container {
-    gap: 0.8rem;
+  .app-main {
+    padding: 0.7rem 0.45rem 1.25rem;
   }
 
   .card {
-    padding: 0.9rem 0.6rem;
-    border-radius: 10px;
-  }
-
-  .app-header {
-    margin-bottom: 0.15rem;
-  }
-
-  .badge-tag {
-    font-size: 0.68rem;
-    padding: 0.18rem 0.6rem;
-  }
-
-  .main-nav {
-    padding: 0.2rem;
-    gap: 0.2rem;
-  }
-
-  .nav-tab {
-    padding: 0.5rem 0.35rem;
-    font-size: 0.76rem;
-    letter-spacing: -0.01em;
-  }
-
-  .calculator-screen {
     padding: 0.85rem 0.65rem;
-    min-height: 100px;
-    border-radius: 10px;
-  }
-
-  .calculator-keypad {
-    gap: 0.32rem;
-  }
-
-  .calc-btn {
-    height: 42px;
-    font-size: 1.02rem;
-    border-radius: 6px;
+    border-radius: var(--radius-md);
   }
 
   :root {
-    --matrix-cell-w: 40px;
-    --matrix-cell-h: 38px;
-    --matrix-gap: 0.26rem;
-    --matrix-div-margin: 0.2rem;
-  }
-
-  .augmented-input-container {
-    padding: 0.75rem 0.35rem;
+    --matrix-cell-w: 39px;
+    --matrix-cell-h: 37px;
+    --matrix-gap: 0.25rem;
+    --matrix-div-margin: 0.18rem;
   }
 
   .augmented-cell-input {
-    font-size: 0.88rem;
-    border-radius: 6px;
+    font-size: 0.86rem;
   }
 
-  .augmented-table td {
-    padding: 0.28rem 0.32rem;
-    min-width: 32px;
-    font-size: 0.84rem;
-  }
-
-  .spl-solution-card {
-    padding: 0.95rem 0.65rem;
-    border-radius: 10px;
-  }
-
-  .spl-solution-title {
-    font-size: 0.72rem;
-    margin-bottom: 0.5rem;
-  }
-
-  .spl-solution-values {
-    font-size: 1.15rem;
-    gap: 0.45rem;
-  }
-
-  .spl-var-item {
-    padding: 0.22rem 0.5rem;
-    font-size: 0.98rem;
-    border-radius: 6px;
-  }
-
-  .option-pill {
-    padding: 0.32rem 0.45rem;
-    font-size: 0.74rem;
+  .calc-btn {
+    min-block-size: 42px;
+    font-size: 1rem;
   }
 
   .submit-btn {
-    font-size: 0.84rem;
-    padding: 0.75rem 0.85rem;
-    min-height: 44px;
-  }
-
-  .dropzone-label-trigger {
-    padding: 0.95rem 0.6rem;
-  }
-
-  .file-preview-card {
-    padding: 0.7rem;
-    gap: 0.6rem;
-  }
-
-  .preview-thumb-wrap {
-    width: 54px;
-    height: 54px;
-  }
-
-  .preview-file-name {
-    font-size: 0.78rem;
+    font-size: 0.86rem;
+    padding: 0.72rem 0.85rem;
+    min-block-size: 44px;
   }
 }

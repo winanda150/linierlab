@@ -335,7 +335,7 @@
 
             if (progressBar) {
                 progressBar.value = pct;
-                progressBar.setAttribute("aria-valuetext", `${rounded}% — ${stage.text}`);
+                progressBar.setAttribute("aria-valuetext", `${rounded}% - ${stage.text}`);
             }
             if (progressTrackWrap) {
                 progressTrackWrap.style.setProperty("--upload-pct", `${pct.toFixed(2)}%`);

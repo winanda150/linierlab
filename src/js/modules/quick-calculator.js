@@ -388,6 +388,7 @@
 
         if (calcPrimaryVal) {
             const defaultCopyTitle = calcPrimaryVal.title || "Klik angka untuk menyalin";
+            const copyFeedbackBadge = document.getElementById("calc-copy-feedback");
             let copyTitleTimer = null;
             calcPrimaryVal.addEventListener("click", () => {
                 const resVal = calcPrimaryVal.textContent.trim();
@@ -396,9 +397,13 @@
                         .writeText(resVal)
                         .then(() => {
                             calcPrimaryVal.title = "Tersalin ke clipboard!";
+                            calcPrimaryVal.classList.add("is-copied");
+                            if (copyFeedbackBadge) copyFeedbackBadge.classList.remove("hidden");
                             if (copyTitleTimer) clearTimeout(copyTitleTimer);
                             copyTitleTimer = setTimeout(() => {
                                 calcPrimaryVal.title = defaultCopyTitle;
+                                calcPrimaryVal.classList.remove("is-copied");
+                                if (copyFeedbackBadge) copyFeedbackBadge.classList.add("hidden");
                             }, 1800);
                         })
                         .catch(() => {});

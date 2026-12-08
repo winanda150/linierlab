@@ -60,14 +60,15 @@
         }
 
         toHtml() {
-            if (this.d === 1) return `<span>${this.n}</span>`;
+            if (this.d === 1) return `<span>${formatNumberWithCommas(this.n)}</span>`;
             const sign = this.n < 0 ? "−" : "";
             return `
-        <span class="matrix-frac" style="display:inline-flex;align-items:center;vertical-align:middle;">
-          ${sign ? `<span class="frac-sign" style="font-size:1.1rem;font-weight:bold;margin-right:2px;">${sign}</span>` : ""}
-          <span class="frac-stack" style="display:inline-flex;flex-direction:column;align-items:center;line-height:1;">
-            <span class="frac-num" style="font-size:0.9rem;font-weight:bold;border-bottom:1.5px solid currentColor;padding:0 2px;">${Math.abs(this.n)}</span>
-            <span class="frac-den" style="font-size:0.9rem;font-weight:bold;padding:0 2px;">${this.d}</span>
+        <span class="matrix-frac">
+          ${sign ? `<span class="frac-sign">${sign}</span>` : ""}
+          <span class="frac-stack">
+            <span class="frac-num">${formatNumberWithCommas(Math.abs(this.n))}</span>
+            <span class="frac-bar" aria-hidden="true"></span>
+            <span class="frac-den">${formatNumberWithCommas(this.d)}</span>
           </span>
         </span>
       `;
@@ -75,33 +76,20 @@
 
         // Format pecahan vertikal bertumpuk untuk notasi matematika
         toMathDisplayHtml() {
-            if (this.d === 1) return `<span>${this.n}</span>`;
+            if (this.d === 1) return `<span>${formatNumberWithCommas(this.n)}</span>`;
             const sign = this.n < 0 ? "−" : "";
             const absN = Math.abs(this.n);
             return `
         <span class="inline-stacked-frac">
           ${sign ? `<span class="inline-frac-sign">${sign}</span>` : ""}
           <span class="inline-frac-stack">
-            <span class="inline-frac-num">${absN}</span>
+            <span class="inline-frac-num">${formatNumberWithCommas(absN)}</span>
             <span class="inline-frac-bar" aria-hidden="true"></span>
-            <span class="inline-frac-den">${this.d}</span>
+            <span class="inline-frac-den">${formatNumberWithCommas(this.d)}</span>
           </span>
         </span>
       `;
         }
-    }
-
-    // Render pecahan pembagian bertingkat: angka atas, garis tengah, angka bawah
-    function renderDivisionStackedHtml(topNum, bottomNum) {
-        return `
-      <span class="inline-stacked-frac division-step">
-        <span class="inline-frac-stack">
-          <span class="inline-frac-num">${topNum}</span>
-          <span class="inline-frac-bar" aria-hidden="true"></span>
-          <span class="inline-frac-den">${bottomNum}</span>
-        </span>
-      </span>
-    `;
     }
 
     // Konversi bilangan desimal / float menjadi pecahan eksak Frac
@@ -147,53 +135,93 @@
         return new Frac(sign * h1, k1);
     }
 
-    // Konversi aman angka atau string pecahan (misal "1/2", 0.5, 3) ke objek Frac
+    /**
+     * Menormalkan string angka tunggal (termasuk pemisah ribuan penuh seperti 1.450.000 atau 1,450,000)
+     * menjadi string angka standar JS ("1450000", "1450000.5", "0.5"). Mengembalikan null jika tidak valid.
+     */
+    function normalizeNumericToken(raw) {
+        if (typeof raw !== "string") return null;
+        let s = raw.trim().replace(/[−–—]/g, "-");
+        if (!s) return null;
+
+        // Pemisah ribuan spasi yang konsisten (misal "1 450 000" atau "1 450 000,5")
+        if (/^[+-]?\d{1,3}(?:[ \u00A0]\d{3})+(?:[.,]\d+)?$/.test(s)) {
+            s = s.replace(/[ \u00A0]/g, "");
+        }
+
+        // Format ribuan Indonesia bertitik: minimal 2 grup ribuan (1.450.000) atau campuran titik+koma (1.450,5)
+        if (/^[+-]?\d{1,3}(?:\.\d{3}){2,}(?:,\d+)?$/.test(s) || /^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/.test(s)) {
+            s = s.replace(/\./g, "").replace(",", ".");
+        } else if (/^[+-]?\d{1,3}(?:,\d{3}){2,}(?:\.\d+)?$/.test(s) || /^[+-]?\d{1,3}(?:,\d{3})+\.\d+$/.test(s)) {
+            // Format ribuan internasional berkoma: minimal 2 grup ribuan (1,450,000) atau campuran koma+titik (1,450.5)
+            s = s.replace(/,/g, "");
+        } else {
+            // Angka desimal atau bulat biasa (koma desimal tunggal diubah menjadi titik)
+            s = s.replace(/,/g, ".");
+        }
+
+        if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(s)) {
+            return null;
+        }
+        return s;
+    }
+
+    /**
+     * Mem-parsing input sel matriks (bulat, desimal, ribuan/jutaan, atau pecahan a/b).
+     * Mengembalikan { valid: true, value: number|string } atau { valid: false }.
+     */
+    function parseNumericInput(raw) {
+        if (typeof raw === "number") {
+            return Number.isFinite(raw) ? { valid: true, value: raw } : { valid: false };
+        }
+        if (typeof raw !== "string") {
+            return { valid: false };
+        }
+
+        const trimmed = raw.trim();
+        if (!trimmed) {
+            return { valid: false };
+        }
+
+        if (trimmed.includes("/")) {
+            const parts = trimmed.split("/");
+            if (parts.length !== 2) return { valid: false };
+            const topNorm = normalizeNumericToken(parts[0]);
+            const botNorm = normalizeNumericToken(parts[1]);
+            if (topNorm === null || botNorm === null) return { valid: false };
+            const topNum = Number(topNorm);
+            const botNum = Number(botNorm);
+            if (!Number.isFinite(topNum) || !Number.isFinite(botNum) || botNum === 0) {
+                return { valid: false };
+            }
+            return { valid: true, value: `${topNorm}/${botNorm}` };
+        }
+
+        const norm = normalizeNumericToken(trimmed);
+        if (norm === null) return { valid: false };
+        const num = Number(norm);
+        if (!Number.isFinite(num)) return { valid: false };
+        return { valid: true, value: num };
+    }
+
+    // Konversi aman angka atau string pecahan (misal "1/2", "1.450.000", 0.5, 3) ke objek Frac
     function toFracSafe(v) {
         if (v instanceof Frac) return new Frac(v.n, v.d);
-        const strictNumRe = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
         if (typeof v === "string") {
-            const trimmed = v.trim();
-            if (trimmed.includes("/")) {
-                const parts = trimmed.split("/");
-                if (parts.length === 2) {
-                    const pTop = parts[0].trim();
-                    const pBot = parts[1].trim();
-                    if (strictNumRe.test(pTop) && strictNumRe.test(pBot)) {
-                        const bot = Number(pBot);
-                        if (bot !== 0) {
-                            const fTop = floatToFrac(Number(pTop));
-                            const fBot = floatToFrac(bot);
-                            if (fTop && fBot && !fBot.isZero()) return fTop.div(fBot);
-                        }
-                    }
-                }
+            const parsed = parseNumericInput(v);
+            if (!parsed.valid) return new Frac(0, 1);
+            if (typeof parsed.value === "string" && parsed.value.includes("/")) {
+                const [pTop, pBot] = parsed.value.split("/");
+                const fTop = floatToFrac(Number(pTop));
+                const fBot = floatToFrac(Number(pBot));
+                if (fTop && fBot && !fBot.isZero()) return fTop.div(fBot);
+                return new Frac(0, 1);
             }
-            if (!trimmed || !strictNumRe.test(trimmed)) return new Frac(0, 1);
-            return floatToFrac(Number(trimmed)) || new Frac(0, 1);
+            return floatToFrac(Number(parsed.value)) || new Frac(0, 1);
         }
         const num = Number(v);
         if (isNaN(num)) return new Frac(0, 1);
         return floatToFrac(num) || new Frac(0, 1);
-    }
-
-    function escapeHtml(str) {
-        if (str === null || str === undefined) return "";
-        return String(str).replace(/[&<>"']/g, (ch) => {
-            switch (ch) {
-                case "&":
-                    return "&amp;";
-                case "<":
-                    return "&lt;";
-                case ">":
-                    return "&gt;";
-                case '"':
-                    return "&quot;";
-                case "'":
-                    return "&#39;";
-                default:
-                    return ch;
-            }
-        });
     }
 
     // Format angka dengan pemisah ribuan koma (contoh: 3000 -> 3,000, 10457.575 -> 10,457.575)
@@ -227,13 +255,12 @@
         return decPart !== undefined ? `${sign}${formattedInt}.${decPart}` : `${sign}${formattedInt}`;
     }
 
-    App.Core = {
-        getGCD,
-        Frac,
-        renderDivisionStackedHtml,
-        floatToFrac,
-        toFracSafe,
-        escapeHtml,
-        formatNumberWithCommas
-    };
+    const Core = (App.Core = App.Core || {});
+    Core.getGCD = getGCD;
+    Core.Frac = Frac;
+    Core.floatToFrac = floatToFrac;
+    Core.normalizeNumericToken = normalizeNumericToken;
+    Core.parseNumericInput = parseNumericInput;
+    Core.toFracSafe = toFracSafe;
+    Core.formatNumberWithCommas = formatNumberWithCommas;
 })(typeof window !== "undefined" ? window : globalThis);

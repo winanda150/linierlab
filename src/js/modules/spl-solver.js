@@ -42,6 +42,7 @@
     // Format rumus OBE agar pecahan dirender vertikal bertumpuk
     function formatObeFormulaHtml(str) {
         if (!str) return "";
+        const { formatNumberWithCommas } = App.Core;
         return str.replace(
             /\(\s*([+-]?\d+)\s*\/\s*(\d+)\s*\)|(?<![bB]\d*)(?<=[+\-·*÷\s]|(?:\/\s*))([+-]?\d+)\/(\d+)(?![0-9/])/g,
             (match, n1, d1, n2, d2) => {
@@ -50,7 +51,9 @@
                 const d = hadParens ? d1 : d2;
                 const isNeg = rawN.startsWith("-");
                 const absN = isNeg || rawN.startsWith("+") ? rawN.slice(1) : rawN;
-                const fracHtml = `${isNeg ? "−" : ""}<span class="formula-frac"><span class="formula-frac-num">${absN}</span><span class="formula-frac-bar" aria-hidden="true"></span><span class="formula-frac-den">${d}</span></span>`;
+                const fmtN = formatNumberWithCommas ? formatNumberWithCommas(Number(absN)) : absN;
+                const fmtD = formatNumberWithCommas ? formatNumberWithCommas(Number(d)) : d;
+                const fracHtml = `${isNeg ? "−" : ""}<span class="formula-frac"><span class="formula-frac-num">${fmtN}</span><span class="formula-frac-bar" aria-hidden="true"></span><span class="formula-frac-den">${fmtD}</span></span>`;
                 return hadParens && isNeg ? `(${fracHtml})` : fracHtml;
             }
         );
@@ -60,7 +63,7 @@
         if (!Array.isArray(matrixData) || matrixData.length === 0 || !Array.isArray(matrixData[0]) || matrixData[0].length < 2) {
             throw new Error("Format matriks augmented tidak valid.");
         }
-        const { Frac, renderDivisionStackedHtml, toFracSafe } = App.Core;
+        const { Frac, renderDivisionStackedHtml, toFracSafe, formatNumberWithCommas } = App.Core;
         const m = matrixData.length;
         const n = matrixData[0].length - 1;
         const mat = matrixData.map((row) => row.map((v) => toFracSafe(v)));
@@ -311,8 +314,8 @@
                 isolateLineHtml = `${leadStr} = ${constVal.toMathDisplayHtml(false)} ${moveSign} ${absSum.toMathDisplayHtml(false)} = ${remVal.toMathDisplayHtml(false)}`;
 
                 if (!leadCoef.isOne()) {
-                    const topVal = remVal.d === 1 ? `${remVal.n}` : remVal.toMathDisplayHtml(false);
-                    const bottomVal = leadCoef.d === 1 ? `${leadCoef.n}` : leadCoef.toMathDisplayHtml(false);
+                    const topVal = remVal.d === 1 ? formatNumberWithCommas(remVal.n) : remVal.toMathDisplayHtml(false);
+                    const bottomVal = leadCoef.d === 1 ? formatNumberWithCommas(leadCoef.n) : leadCoef.toMathDisplayHtml(false);
                     const divFracHtml = renderDivisionStackedHtml(topVal, bottomVal);
                     const finalValHtml = remVal.div(leadCoef).toMathDisplayHtml(false);
                     solveLineHtml = `x<sub>${varIdx}</sub> = ${divFracHtml} = <strong>${finalValHtml}</strong>`;
@@ -321,8 +324,8 @@
                 solutions[leadCol] = remVal.div(leadCoef);
             } else {
                 if (!leadCoef.isOne()) {
-                    const topVal = constVal.d === 1 ? `${constVal.n}` : constVal.toMathDisplayHtml(false);
-                    const bottomVal = leadCoef.d === 1 ? `${leadCoef.n}` : leadCoef.toMathDisplayHtml(false);
+                    const topVal = constVal.d === 1 ? formatNumberWithCommas(constVal.n) : constVal.toMathDisplayHtml(false);
+                    const bottomVal = leadCoef.d === 1 ? formatNumberWithCommas(leadCoef.n) : leadCoef.toMathDisplayHtml(false);
                     const divFracHtml = renderDivisionStackedHtml(topVal, bottomVal);
                     const finalValHtml = constVal.div(leadCoef).toMathDisplayHtml(false);
                     solveLineHtml = `x<sub>${varIdx}</sub> = ${divFracHtml} = <strong>${finalValHtml}</strong>`;
@@ -379,11 +382,8 @@
             inp.id = id;
             inp.name = name;
             inp.setAttribute("aria-label", ariaLabel);
-            inp.className = "augmented-cell-input";
-            if (isConstant) {
-                inp.style.borderColor = "#2563eb";
-                inp.style.backgroundColor = "#eff6ff";
-            }
+            inp.setAttribute("aria-invalid", "false");
+            inp.className = isConstant ? "augmented-cell-input augmented-const-input" : "augmented-cell-input";
             inp.dataset.row = row;
             inp.dataset.col = col;
             inp.value = initialVal;
@@ -394,23 +394,29 @@
             inp.addEventListener("focus", () => inp.select());
             inp.addEventListener("blur", () => {
                 const val = inp.value.trim();
-                if (val === "" || val === "-" || val === "." || val === "/") {
+                if (val === "" || val === "-" || val === "." || val === "," || val === "/") {
                     inp.value = "0";
+                    inp.setAttribute("aria-invalid", "false");
+                    return;
                 }
+                const { parseNumericInput } = App.Core;
+                const parsed = parseNumericInput ? parseNumericInput(val) : { valid: true };
+                inp.setAttribute("aria-invalid", parsed.valid ? "false" : "true");
             });
             inp.addEventListener("input", () => {
                 const orig = inp.value;
-                const normalized = orig.replace(/,/g, ".").replace(/[^0-9.\-/]/g, "");
-                if (orig !== normalized) {
+                const sanitized = orig.replace(/[−–—]/g, "-").replace(/[^0-9.,\-/\s]/g, "");
+                if (orig !== sanitized) {
                     const curPos = inp.selectionStart;
-                    inp.value = normalized;
+                    inp.value = sanitized;
                     if (curPos !== null) {
                         const prefix = orig.slice(0, curPos);
-                        const cleanedPrefix = prefix.replace(/,/g, ".").replace(/[^0-9.\-/]/g, "");
-                        const nextPos = Math.min(cleanedPrefix.length, normalized.length);
+                        const cleanedPrefix = prefix.replace(/[−–—]/g, "-").replace(/[^0-9.,\-/\s]/g, "");
+                        const nextPos = Math.min(cleanedPrefix.length, sanitized.length);
                         inp.setSelectionRange(nextPos, nextPos);
                     }
                 }
+                inp.setAttribute("aria-invalid", "false");
             });
 
             return { lbl, inp };
@@ -419,7 +425,7 @@
         function renderSplInputs(dim, initialData = null) {
             currentSplDim = dim;
             if (!splGridContainer) return;
-            splGridContainer.innerHTML = "";
+            splGridContainer.replaceChildren();
 
             const headerRow = document.createElement("div");
             headerRow.className = "augmented-header-row";
@@ -434,7 +440,7 @@
             headerRow.appendChild(divHeader);
 
             const constHeader = document.createElement("span");
-            constHeader.className = "augmented-header-cell";
+            constHeader.className = "augmented-header-cell augmented-header-const";
             constHeader.textContent = "k";
             headerRow.appendChild(constHeader);
             splGridContainer.appendChild(headerRow);
@@ -506,7 +512,7 @@
             }
 
             const solutionValuesDiv = document.getElementById("spl-solution-values");
-            solutionValuesDiv.innerHTML = "";
+            solutionValuesDiv.replaceChildren();
             const numVars = res.solutions.length;
 
             for (let i = 0; i < numVars; i++) {
@@ -520,15 +526,13 @@
             if (res.status === "infinite") {
                 const noticeBox = document.createElement("div");
                 noticeBox.className = "spl-infinite-notice";
-                noticeBox.style.cssText =
-                    "grid-column: 1 / -1; margin-top: 0.5rem; font-size: 0.85rem; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px; padding: 0.5rem 0.75rem;";
                 noticeBox.innerHTML =
                     "<strong>Catatan:</strong> Sistem memiliki tak hingga banyak solusi (terdapat variabel bebas). Nilai di atas adalah salah satu solusi partikular dengan parameter bebas = 0.";
                 solutionValuesDiv.appendChild(noticeBox);
             }
 
             const stepsListContainer = document.getElementById("obe-steps-list");
-            stepsListContainer.innerHTML = "";
+            stepsListContainer.replaceChildren();
 
             res.steps.forEach((step, idx) => {
                 const card = document.createElement("div");
@@ -618,7 +622,7 @@
 
             const backSubCard = document.getElementById("back-sub-section");
             const backSubList = document.getElementById("back-sub-steps-list");
-            backSubList.innerHTML = "";
+            backSubList.replaceChildren();
 
             if (method === "gauss") {
                 backSubCard.classList.remove("hidden");
@@ -770,8 +774,6 @@
         });
 
         if (splForm) {
-            const strictNumRe = /^[+-]?(?:\d+\.?\d*|\.\d+)$/;
-
             splForm.addEventListener("submit", (e) => {
                 e.preventDefault();
                 if (splManualInputSection && splManualInputSection.classList.contains("hidden")) {
@@ -779,7 +781,7 @@
                 }
                 hideSplMessages();
 
-                const { toFracSafe } = App.Core;
+                const { toFracSafe, parseNumericInput } = App.Core;
                 const dim = currentSplDim;
                 const matrixData = [];
                 const rows = splGridContainer.querySelectorAll(".augmented-input-row");
@@ -788,26 +790,21 @@
                     const rowInputs = rows[r].querySelectorAll(".augmented-cell-input");
                     const rowVals = [];
                     for (let c = 0; c <= dim; c++) {
-                        const rawCell = rowInputs[c].value.trim().replace(/,/g, ".");
-                        let parsedCell = null;
-                        if (rawCell.includes("/")) {
-                            const parts = rawCell.split("/");
-                            if (parts.length === 2) {
-                                const topStr = parts[0].trim();
-                                const botStr = parts[1].trim();
-                                if (strictNumRe.test(topStr) && strictNumRe.test(botStr) && Number(botStr) !== 0) {
-                                    parsedCell = `${topStr}/${botStr}`;
-                                }
-                            }
-                        } else if (rawCell !== "" && strictNumRe.test(rawCell)) {
-                            parsedCell = Number(rawCell);
-                        }
+                        const cellInput = rowInputs[c];
+                        cellInput.setAttribute("aria-invalid", "false");
+                        const parsed = parseNumericInput(cellInput.value);
 
-                        if (parsedCell === null || (typeof parsedCell === "number" && !isFinite(parsedCell))) {
-                            showSplError(`Nilai pada Baris ${r + 1} Kolom ${c < dim ? "x" + (c + 1) : "k"} tidak valid.`);
+                        if (!parsed.valid) {
+                            cellInput.setAttribute("aria-invalid", "true");
+                            const colLabel = c < dim ? `Kolom x<sub>${c + 1}</sub>` : "Kolom Konstanta k";
+                            showSplError(`
+                              <div class="error-title">Format Angka Tidak Valid</div>
+                              <div class="error-desc">Nilai pada Baris ${r + 1} ${colLabel} belum valid. Gunakan angka bulat (<code>1450000</code> atau <code>1.450.000</code>), desimal (<code>0.5</code> atau <code>0,5</code>), atau pecahan (<code>1/2</code>).</div>
+                            `);
+                            cellInput.focus();
                             return;
                         }
-                        rowVals.push(parsedCell);
+                        rowVals.push(parsed.value);
                     }
                     matrixData.push(rowVals);
                 }
