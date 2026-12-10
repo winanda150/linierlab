@@ -24,6 +24,10 @@
                 breadcrumb: "Aljabar Vektor",
                 title: "Analisis & Operasi Vektor (R² & R³)"
             },
+            "section-vector-space": {
+                breadcrumb: "Ruang Vektor & Subruang",
+                title: "Ruang Vektor, Basis, Rank & Nulitas"
+            },
             "section-gauss": {
                 breadcrumb: "Sistem Persamaan Linear",
                 title: "Eliminasi Gauss, Gauss-Jordan & AI Soal Cerita"
@@ -124,7 +128,12 @@
             App.VectorOperations.init();
         }
 
-        // 4. Inisialisasi Modul Soal Cerita Gemini AI & Solver SPL / OBE
+        // 4. Inisialisasi Modul Ruang Vektor, Subruang, Basis, Rank & Nulitas
+        if (App.VectorSpace && typeof App.VectorSpace.init === "function") {
+            App.VectorSpace.init();
+        }
+
+        // 5. Inisialisasi Modul Soal Cerita Gemini AI & Solver SPL / OBE
         const aiApi = App.AiStoryModeler && typeof App.AiStoryModeler.init === "function" ? App.AiStoryModeler.init() : null;
 
         const splApi =

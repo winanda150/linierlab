@@ -1,0 +1,576 @@
+/* =========================================================
+   VECTOR-SPACE.CSS - Modul Ruang Vektor, Subruang, Basis, Rank & Nulitas
+   ========================================================= */
+
+.vs-preset-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1.1rem;
+  padding: 0.7rem 0.95rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.vs-preset-label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  margin-inline-end: 0.25rem;
+}
+
+.vs-preset-btn {
+  font: inherit;
+  font-size: 0.77rem;
+  font-weight: 700;
+  color: var(--primary-deep);
+  background: var(--bg-card);
+  border: 1px solid var(--primary-border);
+  border-radius: 9999px;
+  padding: 0.28rem 0.72rem;
+  min-block-size: 30px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  touch-action: manipulation;
+}
+
+.vs-preset-btn:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+/* Kartu & Grid Input Ruang Vektor */
+.vs-panel-card {
+  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin-bottom: 1.15rem;
+}
+
+.vs-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.vs-panel-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.015em;
+}
+
+.vs-panel-sub {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.vs-vectors-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.85rem;
+}
+
+.vs-vector-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.85rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-inline-size: 0;
+}
+
+.vs-vector-box--target {
+  border-color: var(--primary-border);
+  background: linear-gradient(180deg, #ffffff 0%, var(--primary-soft) 100%);
+}
+
+.vs-vector-box-title {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--primary-deep);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.vs-vector-badge {
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: var(--bg-muted);
+  padding: 0.14rem 0.48rem;
+  border-radius: 9999px;
+}
+
+.vs-comp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(56px, 1fr));
+  gap: 0.45rem;
+}
+
+.vs-comp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  min-inline-size: 0;
+}
+
+.vs-comp-label {
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.vs-num-input {
+  inline-size: 100%;
+  min-inline-size: 48px;
+  block-size: 40px;
+  padding: 0 0.35rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.94rem;
+  font-weight: 600;
+  border: 1.5px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-main);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.vs-num-input:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+
+.vs-num-input[aria-invalid="true"] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.vs-scalar-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  padding: 0.7rem 0.95rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.vs-scalar-input {
+  inline-size: 86px;
+}
+
+/* Grid Input Matriks 2x2 (untuk Basis M2x2) */
+.vs-mat2-grid-wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.85rem;
+}
+
+.vs-mat2-cells {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+/* Grid Input Matriks m x n (untuk Basis Subruang) */
+.vs-matrix-input-scroll {
+  overflow-x: auto;
+  padding: 0.75rem 0.5rem;
+  display: flex;
+  justify-content: safe center;
+}
+
+.vs-matrix-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  inline-size: max-content;
+}
+
+.vs-matrix-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vs-matrix-row-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  min-inline-size: 28px;
+  text-align: right;
+}
+
+.vs-matrix-cell {
+  inline-size: var(--matrix-cell-w, 62px);
+  block-size: var(--matrix-cell-h, 44px);
+}
+
+/* Banner Status / Kesimpulan Utama */
+.vs-verdict-card {
+  border-radius: var(--radius-lg);
+  padding: 1.35rem 1.35rem;
+  color: #ffffff;
+  text-align: center;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.vs-verdict-card--success {
+  background: linear-gradient(135deg, #065f46 0%, #047857 55%, #059669 100%);
+  box-shadow: 0 12px 28px -8px rgba(4, 120, 87, 0.42);
+}
+
+.vs-verdict-card--warning {
+  background: linear-gradient(135deg, #92400e 0%, #b45309 55%, #d97706 100%);
+  box-shadow: 0 12px 28px -8px rgba(180, 83, 9, 0.38);
+}
+
+.vs-verdict-card--danger {
+  background: linear-gradient(135deg, #991b1b 0%, #b91c1c 55%, #dc2626 100%);
+  box-shadow: 0 12px 28px -8px rgba(185, 28, 28, 0.36);
+}
+
+.vs-verdict-card--primary {
+  background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 55%, #2563eb 100%);
+  box-shadow: 0 12px 28px -8px rgba(37, 99, 235, 0.38);
+}
+
+.vs-verdict-kicker {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.9);
+  margin-bottom: 0.55rem;
+}
+
+.vs-verdict-main {
+  font-size: clamp(1.12rem, 2.6vw, 1.45rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  margin-bottom: 0.65rem;
+}
+
+.vs-verdict-pills {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.vs-verdict-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.78rem;
+  border-radius: 9999px;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+}
+
+/* Ringkasan Metric / Basis Cards */
+.vs-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 0.85rem;
+}
+
+.vs-metric-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-inline-size: 0;
+}
+
+.vs-metric-card--highlight {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+
+.vs-metric-card--emerald {
+  background: var(--emerald-soft);
+  border-color: var(--emerald-border);
+}
+
+.vs-metric-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.vs-metric-card--highlight .vs-metric-label {
+  color: var(--primary-deep);
+}
+
+.vs-metric-card--emerald .vs-metric-label {
+  color: var(--emerald-deep);
+}
+
+.vs-metric-val {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--text-main);
+  overflow-x: auto;
+}
+
+.vs-metric-sub {
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+/* Daftar Vektor Basis & Matriks Highlight Pivot */
+.vs-basis-set {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding: 0.45rem 0;
+  font-family: var(--font-mono);
+}
+
+.vs-brace {
+  font-size: 2rem;
+  font-weight: 400;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.vs-comma {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  align-self: flex-end;
+  padding-bottom: 0.25rem;
+}
+
+.augmented-table td.vs-pivot-col {
+  background: rgba(37, 99, 235, 0.11);
+  color: var(--primary-deep);
+  border-radius: 4px;
+}
+
+.augmented-table td.vs-pivot-entry {
+  background: rgba(5, 150, 105, 0.16);
+  color: var(--emerald-deep);
+  font-weight: 800;
+  border-radius: 5px;
+}
+
+#section-vector-space .augmented-table td.const-cell {
+  white-space: nowrap;
+}
+
+/* Status Checklist 4 Syarat Subruang & 10 Aksioma */
+.vs-check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.vs-check-item {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.vs-check-item--pass {
+  border-color: var(--emerald-border);
+  background: linear-gradient(180deg, #ffffff 0%, var(--emerald-soft) 100%);
+}
+
+.vs-check-item--fail {
+  border-color: var(--danger-border);
+  background: linear-gradient(180deg, #ffffff 0%, var(--danger-soft) 100%);
+}
+
+.vs-check-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.vs-check-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.vs-status-chip {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.18rem 0.55rem;
+  border-radius: 9999px;
+}
+
+.vs-status-chip--pass {
+  background: var(--emerald-soft);
+  color: var(--emerald-deep);
+  border: 1px solid var(--emerald-border);
+}
+
+.vs-status-chip--fail {
+  background: var(--danger-soft);
+  color: var(--danger-deep);
+  border: 1px solid var(--danger-border);
+}
+
+.vs-check-math {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  color: var(--text-main);
+  overflow-x: auto;
+}
+
+.vs-check-desc {
+  font-size: 0.81rem;
+  color: var(--text-secondary);
+  line-height: 1.48;
+}
+
+/* Referensi 10 Aksioma Ruang Vektor */
+.vs-axioms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.6rem;
+}
+
+.vs-axiom-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.vs-axiom-num {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.vs-axiom-formula {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.vs-axiom-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* Visualisasi SVG 3D Kartesius */
+.vs-plot3d-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.1rem;
+}
+
+.vs-plot3d-svg {
+  inline-size: 100%;
+  max-inline-size: 520px;
+  block-size: auto;
+  display: block;
+  margin: 0 auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.vs-rank-theorem-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--indigo-soft);
+  border: 1px solid #c7d2fe;
+  color: #3730a3;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+/* Warna ikon kartu baru di beranda */
+.module-card-icon--rose {
+  background: #fff1f2;
+  color: #e11d48;
+  border-color: #fecdd3;
+}
+
+@media (max-width: 640px) {
+  .vs-vectors-grid,
+  .vs-mat2-grid-wrap,
+  .vs-check-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vs-matrix-cell {
+    inline-size: var(--matrix-cell-w, 48px);
+    block-size: var(--matrix-cell-h, 40px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vs-preset-btn,
+  .vs-num-input {
+    transition: none;
+  }
+}

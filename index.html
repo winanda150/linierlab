@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description"
-    content="LinierLab: Dashboard interaktif komputasi Aljabar Linier untuk kalkulator pecahan eksak, operasi matriks, vektor R² & R³, serta SPL Gauss & Gauss-Jordan.">
+    content="LinierLab: Dashboard interaktif komputasi Aljabar Linier untuk kalkulator pecahan eksak, operasi matriks, vektor R² & R³, ruang vektor (subruang, basis, rank, nulitas), serta SPL Gauss & Gauss-Jordan.">
   <title>LinierLab - Studio Komputasi Aljabar Linier</title>
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
 
@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="src/css/calculator.css">
   <link rel="stylesheet" href="src/css/matrix-operations.css">
   <link rel="stylesheet" href="src/css/vector-operations.css">
+  <link rel="stylesheet" href="src/css/vector-space.css">
   <link rel="stylesheet" href="src/css/spl-obe.css">
   <link rel="stylesheet" href="src/css/ai-modeler.css">
   <link rel="stylesheet" href="src/css/responsive.css">
@@ -38,6 +39,7 @@
   <script src="src/js/modules/quick-calculator.js" defer></script>
   <script src="src/js/modules/matrix-operations.js" defer></script>
   <script src="src/js/modules/vector-operations.js" defer></script>
+  <script src="src/js/modules/vector-space.js" defer></script>
   <script src="src/js/modules/spl-solver.js" defer></script>
   <script src="src/js/modules/upload-animator.js" defer></script>
   <script src="src/js/modules/ai-story-modeler.js" defer></script>
@@ -135,6 +137,17 @@
               </svg>
               <span>Vektor R² &amp; R³</span>
             </button>
+
+            <button type="button" class="sidebar-nav-btn" data-nav-target="section-vector-space">
+              <svg class="sidebar-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+                <line x1="12" y1="12" x2="20" y2="7.5" />
+                <line x1="12" y1="12" x2="12" y2="21" />
+                <line x1="12" y1="12" x2="4" y2="7.5" />
+              </svg>
+              <span>Ruang Vektor</span>
+            </button>
           </div>
         </div>
 
@@ -201,7 +214,7 @@
               <span class="overview-hero-kicker">Workspace Komputasi Interaktif</span>
               <h2 class="overview-hero-title">Selamat Datang di LinierLab</h2>
               <p class="overview-hero-desc">
-                Semua alat komputasi Aljabar Linier dalam satu ruang kerja terstruktur, lengkap dengan langkah penyelesaian berurutan, aritmatika pecahan eksak tanpa pembulatan, serta visualisasi vektor R².
+                Semua alat komputasi Aljabar Linier dalam satu ruang kerja terstruktur, lengkap dengan langkah penyelesaian berurutan, aritmatika pecahan eksak tanpa pembulatan, analisis ruang vektor (subruang, basis, rank, nulitas), serta visualisasi vektor 2D &amp; 3D.
               </p>
             </div>
           </div>
@@ -209,8 +222,8 @@
           <div class="overview-stats-row">
             <div class="overview-stat-card">
               <span class="overview-stat-label">Modul Aktif</span>
-              <span class="overview-stat-value">4 Studio</span>
-              <span class="overview-stat-sub">Matriks, SPL, Vektor, Kalkulator</span>
+              <span class="overview-stat-value">5 Studio</span>
+              <span class="overview-stat-sub">Matriks, SPL, Vektor, Ruang Vektor, Kalkulator</span>
             </div>
             <div class="overview-stat-card">
               <span class="overview-stat-label">Presisi Hitung</span>
@@ -299,6 +312,28 @@
 
               <article class="module-launch-card">
                 <div class="module-card-top">
+                  <span class="module-card-icon module-card-icon--rose">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+                      <line x1="12" y1="12" x2="20" y2="7.5" />
+                      <line x1="12" y1="12" x2="12" y2="21" />
+                      <line x1="12" y1="12" x2="4" y2="7.5" />
+                    </svg>
+                  </span>
+                  <span class="module-card-tag">Rⁿ • Basis • Rank</span>
+                </div>
+                <h3 class="module-card-title">Ruang Vektor &amp; Subruang</h3>
+                <p class="module-card-desc">
+                  Ruang Euclides Rⁿ, uji 4 syarat subruang &amp; 10 aksioma, kombinasi linear, membangun &amp; bebas linear (Rⁿ &amp; M₂ₓ₂), basis ruang baris/kolom/solusi, rank, nulitas, &amp; grafik 3D.
+                </p>
+                <button type="button" class="module-card-btn" data-nav-target="section-vector-space">
+                  Buka Ruang Vektor →
+                </button>
+              </article>
+
+              <article class="module-launch-card">
+                <div class="module-card-top">
                   <span class="module-card-icon module-card-icon--amber">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -333,9 +368,14 @@
                 <span class="roadmap-item-sub">Penjumlahan, pengurangan, skalar, perkalian</span>
               </div>
               <div class="roadmap-item">
+                <span class="roadmap-badge roadmap-badge--ready">Tersedia</span>
+                <span class="roadmap-item-title">Ruang Vektor, Subruang, Basis &amp; Rank</span>
+                <span class="roadmap-item-sub">Euclides Rⁿ, kombinasi linear, bebas linear, rank &amp; nulitas</span>
+              </div>
+              <div class="roadmap-item">
                 <span class="roadmap-badge roadmap-badge--next">Berikutnya</span>
-                <span class="roadmap-item-title">Determinan, Invers &amp; Ruang Vektor</span>
-                <span class="roadmap-item-sub">Direncanakan pada pembaruan studio berikutnya</span>
+                <span class="roadmap-item-title">Determinan &amp; Invers Matriks</span>
+                <span class="roadmap-item-sub">Kofaktor, adjoin, dan invers OBE penuh</span>
               </div>
               <div class="roadmap-item">
                 <span class="roadmap-badge roadmap-badge--ready">Tersedia</span>
@@ -779,6 +819,228 @@
         </section>
 
         <!-- =========================================================
+             TAB 2B: RUANG VEKTOR, SUBRUANG, BASIS, RANK & NULITAS
+             ========================================================= -->
+        <section id="section-vector-space" class="card hidden" aria-label="Studio Ruang Vektor, Basis, Rank dan Nulitas">
+
+          <div class="spl-controls-bar">
+            <div class="control-row">
+              <span class="control-label">Topik Ruang Vektor:</span>
+              <div class="pill-group" role="group" aria-label="Pilih Topik Ruang Vektor">
+                <button type="button" class="option-pill vs-mode-pill active" data-mode="euclidean" aria-pressed="true">
+                  Euclides (Rⁿ)
+                </button>
+                <button type="button" class="option-pill vs-mode-pill" data-mode="lincomb" aria-pressed="false">
+                  Kombinasi Linear
+                </button>
+                <button type="button" class="option-pill vs-mode-pill" data-mode="span_indep" aria-pressed="false">
+                  Membangun &amp; Basis
+                </button>
+                <button type="button" class="option-pill vs-mode-pill" data-mode="subspace_basis" aria-pressed="false">
+                  Basis Subruang (Rank &amp; Nulitas)
+                </button>
+                <button type="button" class="option-pill vs-mode-pill" data-mode="subspace_test" aria-pressed="false">
+                  Uji Subruang &amp; Aksioma
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="vs-preset-bar" role="group" aria-label="Contoh Cepat Materi Pertemuan 10 dan 11">
+            <span class="vs-preset-label">Contoh Materi:</span>
+            <button type="button" class="vs-preset-btn" data-preset="euc_r4">Euclides R⁴</button>
+            <button type="button" class="vs-preset-btn" data-preset="lc_yes">Komb. Linear (Ya)</button>
+            <button type="button" class="vs-preset-btn" data-preset="lc_no">Komb. Linear (Tidak)</button>
+            <button type="button" class="vs-preset-btn" data-preset="span_fail">Tak Membangun R³</button>
+            <button type="button" class="vs-preset-btn" data-preset="dep_r3">Bergantung Linear</button>
+            <button type="button" class="vs-preset-btn" data-preset="basis_m22">Basis M₂ₓ₂ (det=48)</button>
+            <button type="button" class="vs-preset-btn" data-preset="quiz_m22">Kuis Basis H</button>
+            <button type="button" class="vs-preset-btn" data-preset="basis_ijk">Basis i, j, k (3D)</button>
+            <button type="button" class="vs-preset-btn" data-preset="rank_3x4">Rank &amp; Basis 3×4</button>
+            <button type="button" class="vs-preset-btn" data-preset="nullity_4x4">Ruang Solusi &amp; Nulitas</button>
+            <button type="button" class="vs-preset-btn" data-preset="sub_det0">Subruang det=0</button>
+          </div>
+
+          <details class="guide-disclosure">
+            <summary class="guide-disclosure-summary">
+              <span class="guide-summary-left">
+                <svg class="story-tips-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                  aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="16" x2="12" y2="12" />
+                  <line x1="12" y1="8" x2="12.01" y2="8" />
+                </svg>
+                <span>Ringkasan Konsep Ruang Vektor (Pertemuan 10 &amp; 11)</span>
+              </span>
+              <span class="guide-summary-chevron" aria-hidden="true">▾</span>
+            </summary>
+            <div class="guide-disclosure-body">
+              <div><strong>1. Ruang Vektor &amp; Subruang:</strong> Himpunan W ⊆ V adalah subruang jika W ≠ ∅, tertutup terhadap penjumlahan (u + v ∈ W), dan tertutup terhadap perkalian skalar (ku ∈ W).</div>
+              <div><strong>2. Kombinasi Linear, Membangun &amp; Bebas Linear:</strong> Semuanya diuji lewat SPL dan OBE. S disebut <strong>basis</strong> jika sekaligus membangun V dan bebas linear.</div>
+              <div><strong>3. Rank &amp; Nulitas:</strong> Basis ruang kolom diambil dari kolom asal A yang memiliki 1 utama; basis ruang baris diperoleh lewat OBE pada Aᵀ; dim(ruang baris) = dim(ruang kolom) = <strong>rank</strong>, sedangkan dimensi ruang solusi Ax = 0 adalah <strong>nulitas</strong>.</div>
+            </div>
+          </details>
+
+          <!-- Panel 1: Ruang Euclides R^n -->
+          <div id="vs-panel-euclidean">
+            <div class="vs-panel-card">
+              <div class="vs-panel-header">
+                <h2 class="vs-panel-title">Operasi Ruang Euclides Orde n (Rⁿ)</h2>
+                <div class="pill-group" role="group" aria-label="Orde Ruang Euclides">
+                  <button type="button" class="option-pill vs-euc-dim-pill" data-dim="2" aria-pressed="false">R²</button>
+                  <button type="button" class="option-pill vs-euc-dim-pill" data-dim="3" aria-pressed="false">R³</button>
+                  <button type="button" class="option-pill vs-euc-dim-pill active" data-dim="4" aria-pressed="true">R⁴</button>
+                  <button type="button" class="option-pill vs-euc-dim-pill" data-dim="5" aria-pressed="false">R⁵</button>
+                </div>
+              </div>
+              <p class="vs-panel-sub">Menghitung penjumlahan (ū + v̄), perkalian skalar (k·ū), perkalian titik (ū • v̄), panjang vektor ‖ū‖ &amp; ‖v̄‖, dan jarak d(ū, v̄) = ‖ū − v̄‖ dalam bentuk akar eksak.</p>
+              <div id="vs-euc-inputs-host" class="vs-vectors-grid"></div>
+              <div class="vs-scalar-bar">
+                <label for="vs-euc-scalar-k" class="control-label">Skalar Riil k:</label>
+                <input type="text" id="vs-euc-scalar-k" class="vs-num-input vs-scalar-input" value="2" autocomplete="off" spellcheck="false">
+                <span class="vs-panel-sub">Mendukung bilangan bulat, negatif, desimal, dan pecahan (misal <code>1/2</code>).</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel 2: Kombinasi Linear -->
+          <div id="vs-panel-lincomb" class="hidden">
+            <div class="vs-panel-card">
+              <div class="vs-panel-header">
+                <h2 class="vs-panel-title">Pemeriksaan Kombinasi Linear (w̄ = k₁v̄₁ + k₂v̄₂ + …)</h2>
+              </div>
+              <div class="control-row">
+                <span class="control-label">Dimensi Ruang:</span>
+                <div class="pill-group" role="group" aria-label="Dimensi Kombinasi Linear">
+                  <button type="button" class="option-pill vs-lc-dim-pill" data-dim="2" aria-pressed="false">R²</button>
+                  <button type="button" class="option-pill vs-lc-dim-pill active" data-dim="3" aria-pressed="true">R³</button>
+                  <button type="button" class="option-pill vs-lc-dim-pill" data-dim="4" aria-pressed="false">R⁴</button>
+                </div>
+              </div>
+              <div class="control-row">
+                <span class="control-label">Jumlah Vektor Pembentuk:</span>
+                <div class="pill-group" role="group" aria-label="Jumlah Vektor Kombinasi Linear">
+                  <button type="button" class="option-pill vs-lc-count-pill active" data-count="2" aria-pressed="true">2 Vektor</button>
+                  <button type="button" class="option-pill vs-lc-count-pill" data-count="3" aria-pressed="false">3 Vektor</button>
+                  <button type="button" class="option-pill vs-lc-count-pill" data-count="4" aria-pressed="false">4 Vektor</button>
+                </div>
+              </div>
+              <div id="vs-lc-inputs-host" class="vs-vectors-grid"></div>
+            </div>
+          </div>
+
+          <!-- Panel 3: Membangun, Bebas Linear & Basis -->
+          <div id="vs-panel-span-indep" class="hidden">
+            <div class="vs-panel-card">
+              <div class="vs-panel-header">
+                <h2 class="vs-panel-title">Uji Membangun (Span), Bebas Linear &amp; Basis</h2>
+                <div class="pill-group" role="group" aria-label="Jenis Ruang Vektor">
+                  <button type="button" class="option-pill vs-si-space-pill active" data-space="rn" aria-pressed="true">Ruang Vektor Rⁿ</button>
+                  <button type="button" class="option-pill vs-si-space-pill" data-space="m22" aria-pressed="false">Ruang Matriks M₂ₓ₂</button>
+                </div>
+              </div>
+
+              <div id="vs-si-rn-controls" class="vec-step-stack">
+                <div class="control-row">
+                  <span class="control-label">Dimensi Ruang:</span>
+                  <div class="pill-group" role="group" aria-label="Dimensi Uji Basis">
+                    <button type="button" class="option-pill vs-si-dim-pill" data-dim="2" aria-pressed="false">R²</button>
+                    <button type="button" class="option-pill vs-si-dim-pill active" data-dim="3" aria-pressed="true">R³</button>
+                    <button type="button" class="option-pill vs-si-dim-pill" data-dim="4" aria-pressed="false">R⁴</button>
+                  </div>
+                </div>
+                <div class="control-row">
+                  <span class="control-label">Jumlah Vektor di S:</span>
+                  <div class="pill-group" role="group" aria-label="Jumlah Vektor Uji Basis">
+                    <button type="button" class="option-pill vs-si-count-pill" data-count="2" aria-pressed="false">2 Vektor</button>
+                    <button type="button" class="option-pill vs-si-count-pill active" data-count="3" aria-pressed="true">3 Vektor</button>
+                    <button type="button" class="option-pill vs-si-count-pill" data-count="4" aria-pressed="false">4 Vektor</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="vs-si-inputs-host" class="vs-vectors-grid"></div>
+            </div>
+          </div>
+
+          <!-- Panel 4: Basis Subruang, Rank & Nulitas -->
+          <div id="vs-panel-subspace-basis" class="hidden">
+            <div class="vs-panel-card">
+              <div class="vs-panel-header">
+                <h2 class="vs-panel-title">Basis Ruang Kolom, Ruang Baris, Ruang Solusi, Rank &amp; Nulitas</h2>
+              </div>
+              <div class="control-row">
+                <span class="control-label">Jumlah Baris (m):</span>
+                <div class="pill-group" role="group" aria-label="Jumlah Baris Matriks">
+                  <button type="button" class="option-pill vs-sb-row-pill" data-rows="2" aria-pressed="false">2 Baris</button>
+                  <button type="button" class="option-pill vs-sb-row-pill active" data-rows="3" aria-pressed="true">3 Baris</button>
+                  <button type="button" class="option-pill vs-sb-row-pill" data-rows="4" aria-pressed="false">4 Baris</button>
+                </div>
+              </div>
+              <div class="control-row">
+                <span class="control-label">Jumlah Kolom / Variabel (n):</span>
+                <div class="pill-group" role="group" aria-label="Jumlah Kolom Matriks">
+                  <button type="button" class="option-pill vs-sb-col-pill" data-cols="2" aria-pressed="false">2 Kolom</button>
+                  <button type="button" class="option-pill vs-sb-col-pill" data-cols="3" aria-pressed="false">3 Kolom</button>
+                  <button type="button" class="option-pill vs-sb-col-pill active" data-cols="4" aria-pressed="true">4 Kolom</button>
+                </div>
+              </div>
+              <p class="vs-panel-sub">Isi elemen matriks A (atau matriks koefisien SPL homogen Ax = 0):</p>
+              <div id="vs-sb-matrix-host" class="vs-matrix-input-scroll"></div>
+            </div>
+          </div>
+
+          <!-- Panel 5: Uji 4 Syarat Subruang & Referensi 10 Aksioma -->
+          <div id="vs-panel-subspace-test" class="hidden">
+            <div class="vs-panel-card">
+              <div class="vs-panel-header">
+                <h2 class="vs-panel-title">Simulasi Uji 4 Syarat Subruang (Subspace)</h2>
+              </div>
+              <div class="control-row">
+                <span class="control-label">Pilih Kasus Subhimpunan:</span>
+                <div class="pill-group" role="group" aria-label="Pilih Kasus Uji Subruang">
+                  <button type="button" class="option-pill vs-sub-case-pill active" data-case="mat_zero_diag" aria-pressed="true">Matriks 2×2 Diagonal Nol</button>
+                  <button type="button" class="option-pill vs-sub-case-pill" data-case="mat_det_zero" aria-pressed="false">Matriks 2×2 det = 0</button>
+                  <button type="button" class="option-pill vs-sub-case-pill" data-case="plane_origin" aria-pressed="false">Bidang R³ Melalui (0,0,0)</button>
+                  <button type="button" class="option-pill vs-sub-case-pill" data-case="plane_offset" aria-pressed="false">Bidang R³ (d ≠ 0)</button>
+                </div>
+              </div>
+              <div id="vs-subtest-inputs-host" class="vec-step-stack"></div>
+            </div>
+
+            <details class="guide-disclosure">
+              <summary class="guide-disclosure-summary">
+                <span class="guide-summary-left">
+                  <svg class="story-tips-icon" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                    aria-hidden="true">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                  </svg>
+                  <span>Referensi Lengkap 10 Aksioma Ruang Vektor Umum &amp; Contoh Standar (Rⁿ, Mₘₓₙ, Pₙ)</span>
+                </span>
+                <span class="guide-summary-chevron" aria-hidden="true">▾</span>
+              </summary>
+              <div class="guide-disclosure-body">
+                <div>Suatu himpunan tak kosong V dengan operasi penjumlahan dan perkalian skalar (k, l ∈ ℝ) disebut <strong>Ruang Vektor</strong> jika memenuhi 10 aksioma berikut:</div>
+                <div id="vs-axioms-grid-host" class="vs-axioms-grid"></div>
+              </div>
+            </details>
+          </div>
+
+          <button type="button" id="vs-btn-compute" class="submit-btn">
+            Analisis &amp; Tampilkan Langkah Ruang Vektor
+          </button>
+
+          <div id="vs-error-box" class="error-box hidden" role="alert"></div>
+
+          <div id="vs-result-area" class="result-area hidden" aria-live="polite">
+            <div id="vs-result-output" class="vec-step-stack"></div>
+          </div>
+        </section>
+
+        <!-- =========================================================
              TAB 3: ELIMINASI GAUSS & GAUSS-JORDAN (SPL)
              ========================================================= -->
         <section id="section-gauss" class="card hidden" aria-label="Sistem Persamaan Linear dan OBE">
@@ -1136,6 +1398,7 @@
             <button type="button" class="sidebar-nav-btn" data-nav-target="section-matrix">Operasi Matriks</button>
             <button type="button" class="sidebar-nav-btn" data-nav-target="section-gauss">SPL &amp; Eliminasi OBE</button>
             <button type="button" class="sidebar-nav-btn" data-nav-target="section-vector">Vektor R² &amp; R³</button>
+            <button type="button" class="sidebar-nav-btn" data-nav-target="section-vector-space">Ruang Vektor</button>
           </div>
         </div>
         <div>

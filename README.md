@@ -13,14 +13,19 @@
 3. **Vektor (`R²` & `R³`) dengan Alur Penyelesaian Berurutan**
    - Mendukung **Operasi Dasar & Kombinasi Linear** (`u + v`, `u − v`, `k₁u ± k₂v`), **Besar/Panjang Vektor** (`|v|`) dengan penyederhanaan bentuk akar eksak (`a√b`), **Vektor Dua Titik** (`P₁P₂ = OP₂ − OP₁`), **Kesamaan Dua Vektor** (`p = q`), serta **Soal Cerita Perpindahan** arah mata angin.
    - Menampilkan setiap vektor hasil dalam **3 notasi setara** (kolom, baris, dan basis satuan `i, j, k`), lengkap dengan **visualisasi bidang koordinat `R²` (SVG)** dan tombol contoh cepat perhitungan vektor.
-4. **Penyelesaian Sistem Persamaan Linear (2×2, 3×3, 4×4)**
+4. **Ruang Vektor, Subruang, Basis, Rank & Nulitas (Pertemuan 10 & 11)**
+   - **Ruang Euclides (`R²`–`R⁵`)**: penjumlahan, perkalian skalar, hasil kali titik (*Euclidean inner product*), panjang vektor `‖u‖`, `‖v‖`, serta jarak `d(u, v)` dalam bentuk akar eksak + visualisasi koordinat Kartesius 3D (SVG).
+   - **Kombinasi Linear, Membangun (*Span*), Bebas Linear & Basis (`Rⁿ` & `M₂ₓ₂`)**: uji konsistensi SPL dengan langkah OBE lengkap, pelacakan syarat simbolik vektor sembarang, relasi ketergantungan linear, serta determinan eksak matriks koefisien.
+   - **Basis Subruang, Rank & Nulitas**: penentuan basis ruang kolom (kolom pivot), basis ruang baris (via OBE `Aᵀ`), basis ruang solusi/null space bentuk parametrik, serta verifikasi Teorema Rank–Nulitas.
+   - **Uji 4 Syarat Subruang & Referensi 10 Aksioma Ruang Vektor** beserta 11 tombol contoh cepat dari materi kuliah.
+5. **Penyelesaian Sistem Persamaan Linear (2×2, 3×3, 4×4)**
    - Mendukung input koefisien bilangan bulat, desimal, maupun pecahan (`a/b`).
    - Menampilkan langkah demi langkah **Operasi Baris Elementer (OBE)** secara berurutan (pertukaran baris, normalisasi pivot, eliminasi kolom) lengkap dengan notasi pecahan vertikal bertumpuk.
    - Menyertakan **Tahap Substitusi Balik** terstruktur untuk metode Eliminasi Gauss.
-5. **AI Matrix Modeler (Soal Cerita)**
+6. **AI Matrix Modeler (Soal Cerita)**
    - Ekstraksi otomatis variabel, model persamaan linear standar lengkap, dan matriks augmented `[ A | k ]` dari teks cerita maupun unggahan foto/tangkapan layar/PDF soal.
    - Dilengkapi **Smart Cache** lokal (`localStorage`) untuk menghemat penggunaan kuota API serta animasi progres unggahan berbasis GSAP 3.
-6. **Desain Modern & Responsif Penuh**
+7. **Desain Modern & Responsif Penuh**
    - Arsitektur CSS modular berbasis *design tokens*, mendukung navigasi keyboard penuh (`Tab`, `ArrowLeft`/`ArrowRight`), serta dioptimalkan dari layar `320px` hingga desktop `1200px+`.
 
 ## Struktur Folder Proyek
@@ -44,6 +49,7 @@ web-matematika/
 │   │   ├── calculator.css              # Layar & keypad Kalkulator Cepat
 │   │   ├── matrix-operations.css       # Panel ganda matriks, pengali skalar & hasil operasi matriks
 │   │   ├── vector-operations.css       # Panel vektor R²/R³, kurung kolom, bentuk akar & grafik SVG
+│   │   ├── vector-space.css            # Panel ruang vektor, subruang, basis, rank, nulitas & grafik 3D
 │   │   ├── spl-obe.css                 # Matriks augmented, solusi SPL, langkah OBE & substitusi balik
 │   │   ├── ai-modeler.css              # Panel soal cerita AI, dropzone, banner kuota & lightbox modal
 │   │   └── responsive.css              # Breakpoint responsif (320px hingga 1200px+)
@@ -56,6 +62,7 @@ web-matematika/
 │       │   ├── quick-calculator.js     # Parser ekspresi matematika & kontrol keypad
 │       │   ├── matrix-operations.js    # Mesin operasi matriks & pengali skalar beserta UI-nya
 │       │   ├── vector-operations.js    # Mesin operasi vektor R²/R³, langkah berurutan & grafik SVG
+│       │   ├── vector-space.js         # Mesin ruang vektor, subruang, basis, rank, nulitas & 3D SVG
 │       │   ├── spl-solver.js           # Solver Eliminasi Gauss, Gauss-Jordan & renderer langkah OBE
 │       │   ├── upload-animator.js      # Animasi upload GSAP 3, laser scan & lightbox pratinjau
 │       │   └── ai-story-modeler.js     # Integrasi Gemini AI, Smart Cache & normalisasi pemodelan
