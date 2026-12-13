@@ -287,9 +287,8 @@
 }
 
 .vs-verdict-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
+  display: inline-block;
+  line-height: 1.35;
   padding: 0.28rem 0.78rem;
   border-radius: 9999px;
   font-family: var(--font-mono);
@@ -548,6 +547,62 @@
   font-weight: 700;
 }
 
+/* Peta Alur & Roadmap Materi Ruang Vektor */
+.vs-roadmap-flow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.vs-roadmap-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--primary-deep);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  padding: 0.22rem 0.6rem;
+  border-radius: 9999px;
+}
+
+.vs-roadmap-arrow {
+  color: var(--text-muted);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.vs-roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.55rem;
+}
+
+.vs-roadmap-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.vs-roadmap-card strong {
+  color: var(--text-main);
+  font-size: 0.82rem;
+}
+
 /* Warna ikon kartu baru di beranda */
 .module-card-icon--rose {
   background: #fff1f2;
@@ -558,7 +613,8 @@
 @media (max-width: 640px) {
   .vs-vectors-grid,
   .vs-mat2-grid-wrap,
-  .vs-check-grid {
+  .vs-check-grid,
+  .vs-roadmap-grid {
     grid-template-columns: 1fr;
   }
 

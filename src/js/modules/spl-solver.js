@@ -193,6 +193,8 @@
         }
 
         let isInconsistent = false;
+        let inconsistentRow = -1;
+        let inconsistentRhs = null;
 
         for (let r = 0; r < m; r++) {
             let allZerosA = true;
@@ -202,12 +204,20 @@
                     break;
                 }
             }
-            if (allZerosA && !mat[r][n].isZero()) isInconsistent = true;
+            if (allZerosA && !mat[r][n].isZero()) {
+                isInconsistent = true;
+                if (inconsistentRow === -1) {
+                    inconsistentRow = r;
+                    inconsistentRhs = mat[r][n];
+                }
+            }
         }
 
         if (isInconsistent) {
             return {
                 status: "inconsistent",
+                inconsistentRow,
+                inconsistentRhs,
                 message:
                     "Ditemukan kontradiksi baris di mana seluruh koefisien bernilai 0 namun nilai konstanta bukan nol (0 = k). Sistem persamaan ini tidak memiliki solusi konsisten.",
                 steps
@@ -500,216 +510,333 @@
             if (splResultArea) splResultArea.classList.add("hidden");
         }
 
+        function formatSplRowEquationHtml(rowFrac, numVars) {
+            const parts = [];
+            for (let c = 0; c < numVars; c++) {
+                const coeff = rowFrac[c];
+                if (coeff.isZero()) continue;
+                const isNeg = coeff.isNegative();
+                const absVal = isNeg ? coeff.mul(new App.Core.Frac(-1, 1)) : coeff;
+                const coefHtml = absVal.isOne() ? "" : `${absVal.toMathDisplayHtml ? absVal.toMathDisplayHtml(false) : absVal.toHtml()}`;
+                const varHtml = `x<sub>${c + 1}</sub>`;
+                if (parts.length === 0) {
+                    parts.push(`${isNeg ? "−" : ""}${coefHtml}${varHtml}`);
+                } else {
+                    parts.push(`${isNeg ? " − " : " + "}${coefHtml}${varHtml}`);
+                }
+            }
+            const lhs = parts.length > 0 ? parts.join("") : "0";
+            const rhs = rowFrac[numVars].toMathDisplayHtml ? rowFrac[numVars].toMathDisplayHtml(false) : rowFrac[numVars].toHtml();
+            return `${lhs} = ${rhs}`;
+        }
+
         function executeSplResolution(matrixData, method) {
             const res = solveSPL(matrixData, method);
+            const { renderAlignedSplHtml, renderStepCardHtml, renderSubphaseGroupHtml, renderAcademicStructureHtml } = App.Core;
+            const initialMat = res.steps[0].mat;
+            const m = initialMat.length;
+            const n = initialMat[0].length - 1;
+            const methodLabel = method === "gauss" ? "Eliminasi Gauss + Substitusi Balik" : "Eliminasi Gauss-Jordan (RREF)";
 
-            if (res.status === "inconsistent") {
-                showSplError(`
-          <div class="error-title">Sistem Persamaan Tidak Memiliki Solusi (Inkonsisten)</div>
-          <div class="error-desc">${res.message}</div>
-        `);
-                return;
-            }
+            const varLabels = Array.from({ length: n }, (_, i) => `x<sub>${i + 1}</sub>`);
+            const varListText = varLabels.join(", ");
+            const alignedInitialSplHtml = renderAlignedSplHtml(
+                initialMat.map((row) => row.slice(0, n)),
+                varLabels,
+                initialMat.map((row) => row[n].toMathDisplayHtml())
+            );
 
-            const solutionValuesDiv = document.getElementById("spl-solution-values");
-            solutionValuesDiv.replaceChildren();
-            const numVars = res.solutions.length;
-
-            for (let i = 0; i < numVars; i++) {
-                const solFrac = res.solutions[i];
-                const varBox = document.createElement("div");
-                varBox.className = "spl-var-item";
-                varBox.innerHTML = `<span>x<sub>${i + 1}</sub> =</span> <strong>${solFrac.toMathDisplayHtml ? solFrac.toMathDisplayHtml(false) : solFrac.toHtml()}</strong>`;
-                solutionValuesDiv.appendChild(varBox);
-            }
-
-            if (res.status === "infinite") {
-                const noticeBox = document.createElement("div");
-                noticeBox.className = "spl-infinite-notice";
-                noticeBox.innerHTML =
-                    "<strong>Catatan:</strong> Sistem memiliki tak hingga banyak solusi (terdapat variabel bebas). Nilai di atas adalah salah satu solusi partikular dengan parameter bebas = 0.";
-                solutionValuesDiv.appendChild(noticeBox);
-            }
-
-            const stepsListContainer = document.getElementById("obe-steps-list");
-            stepsListContainer.replaceChildren();
-
-            res.steps.forEach((step, idx) => {
-                const card = document.createElement("div");
-                const isInitial = step.type === "initial";
-                card.className = isInitial ? "obe-step-card obe-initial-step" : "obe-step-card";
-
-                let transformVisualHtml = "";
-
-                if (step.type === "initial") {
-                    transformVisualHtml = `
-            <div class="obe-step-header">
-              <div class="obe-header-left">
-                <span class="step-num-badge">Langkah ${idx + 1}</span>
-                <h4 class="obe-step-title">${step.title}</h4>
+            const obeStepsHtml = res.steps
+                .map((step, idx) => {
+                    const isInitial = step.type === "initial";
+                    let transformVisualHtml = "";
+                    if (step.type === "initial") {
+                        transformVisualHtml = `
+              <div class="obe-step-header">
+                <div class="obe-header-left">
+                  <span class="step-num-badge">Langkah ${idx + 1}</span>
+                  <h4 class="obe-step-title">${step.title}</h4>
+                </div>
+                <span class="obe-type-badge">Matriks Awal</span>
               </div>
-              <span class="obe-type-badge">Matriks Awal</span>
-            </div>
-            <p class="obe-step-desc">${formatObeFormulaHtml(step.desc)}</p>
-          `;
-                } else if (step.operations && step.operations.length > 0) {
-                    const isSwap = step.type === "pivot_swap";
-                    const isNorm = step.type === "pivot_norm";
-                    let innerContentHtml = "";
-
-                    if (step.operations.length === 1) {
-                        const op = step.operations[0];
-                        innerContentHtml = `
-              <div class="obe-op-row">
-                <span class="obe-op-formula ${isSwap ? "formula-swap" : isNorm ? "formula-norm" : ""}">${formatObeFormulaHtml(op.formula)}</span>
-                <span class="obe-op-explanation">${formatObeFormulaHtml(op.desc)}</span>
-              </div>
+              <p class="obe-step-desc">${formatObeFormulaHtml(step.desc)}</p>
             `;
-                    } else {
-                        innerContentHtml = step.operations
-                            .map((op, opIdx) => {
-                                const rowHtml = `
+                    } else if (step.operations && step.operations.length > 0) {
+                        const isSwap = step.type === "pivot_swap";
+                        const isNorm = step.type === "pivot_norm";
+                        let innerContentHtml = "";
+                        if (step.operations.length === 1) {
+                            const op = step.operations[0];
+                            innerContentHtml = `
                 <div class="obe-op-row">
-                  <span class="obe-op-formula">${formatObeFormulaHtml(op.formula)}</span>
+                  <span class="obe-op-formula ${isSwap ? "formula-swap" : isNorm ? "formula-norm" : ""}">${formatObeFormulaHtml(op.formula)}</span>
                   <span class="obe-op-explanation">${formatObeFormulaHtml(op.desc)}</span>
                 </div>
               `;
-                                const arrowHtml =
-                                    opIdx < step.operations.length - 1
-                                        ? `
-                <div class="obe-long-arrow-connector" aria-hidden="true">
-                  <div class="arrow-shaft"></div>
-                  <div class="arrow-head"></div>
+                        } else {
+                            innerContentHtml = step.operations
+                                .map((op, opIdx) => {
+                                    const rowHtml = `
+                  <div class="obe-op-row">
+                    <span class="obe-op-formula">${formatObeFormulaHtml(op.formula)}</span>
+                    <span class="obe-op-explanation">${formatObeFormulaHtml(op.desc)}</span>
+                  </div>
+                `;
+                                    const arrowHtml =
+                                        opIdx < step.operations.length - 1
+                                            ? `
+                  <div class="obe-long-arrow-connector" aria-hidden="true">
+                    <div class="arrow-shaft"></div>
+                    <div class="arrow-head"></div>
+                  </div>
+                `
+                                            : "";
+                                    return rowHtml + arrowHtml;
+                                })
+                                .join("");
+                        }
+                        transformVisualHtml = `
+              <div class="obe-step-header">
+                <div class="obe-header-left">
+                  <span class="step-num-badge">Langkah ${idx + 1}</span>
+                  <h4 class="obe-step-title">${step.title}</h4>
                 </div>
-              `
-                                        : "";
-                                return rowHtml + arrowHtml;
-                            })
-                            .join("");
+                <div class="obe-multi-badges">
+                  ${step.operations.map((op) => `<span class="obe-formula-pill-sm">${formatObeFormulaHtml(op.formula)}</span>`).join("")}
+                </div>
+              </div>
+              <p class="obe-step-desc">${formatObeFormulaHtml(step.desc)}</p>
+              <div class="obe-transform-box ${isSwap ? "single-action-swap" : isNorm ? "single-action-norm" : ""}">
+                ${innerContentHtml}
+              </div>
+            `;
                     }
 
-                    transformVisualHtml = `
-            <div class="obe-step-header">
-              <div class="obe-header-left">
-                <span class="step-num-badge">Langkah ${idx + 1}</span>
-                <h4 class="obe-step-title">${step.title}</h4>
+                    const matrixCaption = isInitial ? "Matriks Augmented [ A | k ]:" : "Matriks Hasil Operasi Baris:";
+                    return `
+            <div class="obe-step-card ${isInitial ? "obe-initial-step" : ""}">
+              ${transformVisualHtml}
+              <div class="obe-matrix-wrapper-card">
+                <div class="obe-matrix-caption">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                  <span>${matrixCaption}</span>
+                </div>
+                ${renderAugmentedTableHtml(step.mat)}
               </div>
-              <div class="obe-multi-badges">
-                ${step.operations.map((op) => `<span class="obe-formula-pill-sm">${formatObeFormulaHtml(op.formula)}</span>`).join("")}
-              </div>
-            </div>
-            <p class="obe-step-desc">${formatObeFormulaHtml(step.desc)}</p>
-            <div class="obe-transform-box ${isSwap ? "single-action-swap" : isNorm ? "single-action-norm" : ""}">
-              ${innerContentHtml}
             </div>
           `;
-                }
+                })
+                .join("");
 
-                const matrixCaption = isInitial ? "Matriks Augmented [ A | k ]:" : "Matriks Hasil Operasi Baris:";
+            const stage1Html = renderSubphaseGroupHtml(
+                "Tahap 1",
+                `Operasi Baris Elementer (OBE — ${methodLabel})`,
+                `<div class="obe-steps-container">${obeStepsHtml}</div>`
+            );
 
-                card.innerHTML = `
-          ${transformVisualHtml}
-          <div class="obe-matrix-wrapper-card">
-            <div class="obe-matrix-caption">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-              <span>${matrixCaption}</span>
-            </div>
-            ${renderAugmentedTableHtml(step.mat)}
+            let stage2Html = "";
+            let kesimpulanLines = [];
+            let verdictHtml = "";
+
+            if (res.status === "inconsistent") {
+                const badRhsHtml = res.inconsistentRhs
+                    ? res.inconsistentRhs.toMathDisplayHtml
+                        ? res.inconsistentRhs.toMathDisplayHtml(false)
+                        : res.inconsistentRhs.toString()
+                    : "k";
+                const badRowNum = res.inconsistentRow >= 0 ? res.inconsistentRow + 1 : m;
+
+                stage2Html = renderSubphaseGroupHtml(
+                    "Tahap 2",
+                    "Pemeriksaan Konsistensi Matriks Hasil OBE",
+                    `<div class="obe-steps-container">${renderStepCardHtml({
+                        badge: "Kontradiksi",
+                        title: `Ditemukan Kontradiksi pada Baris ke-${badRowNum}`,
+                        desc: "Perhatikan baris terakhir matriks hasil reduksi di atas:",
+                        bodyLines: [
+                            `Baris ${badRowNum} menghasilkan persamaan <strong>0 = ${badRhsHtml}</strong> (kontradiksi, karena 0 ≠ ${badRhsHtml}).`,
+                            `Artinya tidak ada nilai (${varListText}) yang dapat memenuhi semua persamaan secara bersamaan.`
+                        ]
+                    })}</div>`
+                );
+
+                kesimpulanLines = [
+                    `Berdasarkan hasil reduksi OBE, ditemukan baris kontradiksi <strong>0 = ${badRhsHtml}</strong> pada baris ke-${badRowNum}.`,
+                    `Jadi, <span class="vec-formula-highlight">Sistem Persamaan Linear TIDAK KONSISTEN dan tidak memiliki solusi</span>.`
+                ];
+
+                verdictHtml = `
+          <div class="error-box" style="margin-top:0;">
+            <div class="error-title">Sistem Persamaan Tidak Memiliki Solusi (Inkonsisten)</div>
+            <div class="error-desc">${res.message}</div>
           </div>
         `;
-                stepsListContainer.appendChild(card);
-            });
-
-            const backSubCard = document.getElementById("back-sub-section");
-            const backSubList = document.getElementById("back-sub-steps-list");
-            backSubList.replaceChildren();
-
-            if (method === "gauss") {
-                backSubCard.classList.remove("hidden");
-                document.getElementById("back-sub-title").innerHTML = "<strong>Tahap Substitusi Balik (Back-Substitution):</strong>";
-                res.backSubSteps.forEach((s) => {
-                    const item = document.createElement("div");
-                    item.className = "back-sub-step-card";
-                    item.innerHTML = `
-            <div class="back-sub-step-header">
-              <div class="back-sub-phase-group">
-                <span class="back-sub-num-pill">Tahap ${s.stepNum}</span>
-                <span class="back-sub-source-pill">${s.rowName}</span>
-              </div>
-              <span class="back-sub-var-pill">Mencari Nilai <strong>x<sub>${s.varIdx}</sub></strong></span>
-            </div>
-            <div class="back-sub-calc-flow">
-              ${
-                  s.isFreeVar
-                      ? `
-                <div class="back-sub-line">
-                  <span class="back-sub-step-label">1. Status Kolom:</span>
-                  <span class="back-sub-math-expr">${s.initialEqHtml}</span>
-                </div>
-                <div class="back-sub-line">
-                  <span class="back-sub-step-label">2. Parameter Bebas:</span>
-                  <span class="back-sub-math-expr">${s.freeVarLineHtml}</span>
-                </div>
-              `
-                      : `
-                <div class="back-sub-line">
-                  <span class="back-sub-step-label">1. Persamaan Baris:</span>
-                  <span class="back-sub-math-expr">${s.initialEqHtml}</span>
-                </div>
-                ${
-                    s.substEqHtml
-                        ? `
-                  <div class="back-sub-line">
-                    <span class="back-sub-step-label">2. Masukkan Nilai:</span>
-                    <span class="back-sub-math-expr">${s.substEqHtml}</span>
-                  </div>
-                `
-                        : ""
-                }
-                ${
-                    s.simpLineHtml
-                        ? `
-                  <div class="back-sub-line">
-                    <span class="back-sub-step-label">3. Sederhanakan Ruas:</span>
-                    <span class="back-sub-math-expr">${s.simpLineHtml}</span>
-                  </div>
-                `
-                        : ""
-                }
-                ${
-                    s.isolateLineHtml
-                        ? `
-                  <div class="back-sub-line">
-                    <span class="back-sub-step-label">4. Pindah Ruas:</span>
-                    <span class="back-sub-math-expr">${s.isolateLineHtml}</span>
-                  </div>
-                `
-                        : ""
-                }
-                ${
-                    s.solveLineHtml
-                        ? `
-                  <div class="back-sub-line">
-                    <span class="back-sub-step-label">${s.isolateLineHtml ? "5. Bagi Koefisien:" : "2. Hitung Variabel:"}</span>
-                    <span class="back-sub-math-expr highlight-math">${s.solveLineHtml}</span>
-                  </div>
-                `
-                        : ""
-                }
-              `
-              }
-              <div class="back-sub-line result-line">
-                <span class="back-sub-step-label">Nilai Diperoleh:</span>
-                <span class="back-sub-solution-badge">
-                  x<sub>${s.varIdx}</sub> = <strong>${s.resultVal.toMathDisplayHtml ? s.resultVal.toMathDisplayHtml(false) : s.resultVal.toString()}</strong>
-                </span>
-              </div>
-            </div>
-          `;
-                    backSubList.appendChild(item);
-                });
             } else {
-                backSubCard.classList.add("hidden");
+                const numVars = res.solutions.length;
+                const solAssignments = res.solutions.map(
+                    (solFrac, i) =>
+                        `x<sub>${i + 1}</sub> = <strong>${solFrac.toMathDisplayHtml ? solFrac.toMathDisplayHtml(false) : solFrac.toHtml()}</strong>`
+                );
+                const solutionBadgesHtml = res.solutions
+                    .map(
+                        (solFrac, i) =>
+                            `<div class="spl-var-item"><span>x<sub>${i + 1}</sub> =</span> <strong>${solFrac.toMathDisplayHtml ? solFrac.toMathDisplayHtml(false) : solFrac.toHtml()}</strong></div>`
+                    )
+                    .join("");
+                const infiniteNoticeHtml =
+                    res.status === "infinite"
+                        ? `<div class="spl-infinite-notice"><strong>Catatan:</strong> Sistem memiliki tak hingga banyak solusi (terdapat variabel bebas). Nilai di atas adalah salah satu solusi partikular dengan parameter bebas = 0.</div>`
+                        : "";
+
+                if (method === "gauss") {
+                    const backSubCardsHtml = res.backSubSteps
+                        .map(
+                            (s) => `
+              <div class="back-sub-step-card">
+                <div class="back-sub-step-header">
+                  <div class="back-sub-phase-group">
+                    <span class="back-sub-num-pill">Tahap ${s.stepNum}</span>
+                    <span class="back-sub-source-pill">${s.rowName}</span>
+                  </div>
+                  <span class="back-sub-var-pill">Mencari Nilai <strong>x<sub>${s.varIdx}</sub></strong></span>
+                </div>
+                <div class="back-sub-calc-flow">
+                  ${
+                      s.isFreeVar
+                          ? `
+                    <div class="back-sub-line">
+                      <span class="back-sub-step-label">1. Status Kolom:</span>
+                      <span class="back-sub-math-expr">${s.initialEqHtml}</span>
+                    </div>
+                    <div class="back-sub-line">
+                      <span class="back-sub-step-label">2. Parameter Bebas:</span>
+                      <span class="back-sub-math-expr">${s.freeVarLineHtml}</span>
+                    </div>
+                  `
+                          : `
+                    <div class="back-sub-line">
+                      <span class="back-sub-step-label">1. Persamaan Baris:</span>
+                      <span class="back-sub-math-expr">${s.initialEqHtml}</span>
+                    </div>
+                    ${
+                        s.substEqHtml
+                            ? `
+                      <div class="back-sub-line">
+                        <span class="back-sub-step-label">2. Masukkan Nilai:</span>
+                        <span class="back-sub-math-expr">${s.substEqHtml}</span>
+                      </div>
+                    `
+                            : ""
+                    }
+                    ${
+                        s.simpLineHtml
+                            ? `
+                      <div class="back-sub-line">
+                        <span class="back-sub-step-label">3. Sederhanakan Ruas:</span>
+                        <span class="back-sub-math-expr">${s.simpLineHtml}</span>
+                      </div>
+                    `
+                            : ""
+                    }
+                    ${
+                        s.isolateLineHtml
+                            ? `
+                      <div class="back-sub-line">
+                        <span class="back-sub-step-label">4. Pindah Ruas:</span>
+                        <span class="back-sub-math-expr">${s.isolateLineHtml}</span>
+                      </div>
+                    `
+                            : ""
+                    }
+                    ${
+                        s.solveLineHtml
+                            ? `
+                      <div class="back-sub-line">
+                        <span class="back-sub-step-label">${s.isolateLineHtml ? "5. Bagi Koefisien:" : "2. Hitung Variabel:"}</span>
+                        <span class="back-sub-math-expr highlight-math">${s.solveLineHtml}</span>
+                      </div>
+                    `
+                            : ""
+                    }
+                  `
+                  }
+                  <div class="back-sub-line result-line">
+                    <span class="back-sub-step-label">Nilai Diperoleh:</span>
+                    <span class="back-sub-solution-badge">
+                      x<sub>${s.varIdx}</sub> = <strong>${s.resultVal.toMathDisplayHtml ? s.resultVal.toMathDisplayHtml(false) : s.resultVal.toString()}</strong>
+                    </span>
+                  </div>
+                </div>
+              </div>
+            `
+                        )
+                        .join("");
+
+                    stage2Html = renderSubphaseGroupHtml(
+                        "Tahap 2",
+                        "Substitusi Balik (Back-Substitution)",
+                        `<div class="back-sub-steps-list">${backSubCardsHtml}</div>`
+                    );
+                } else {
+                    const lastMat = res.steps[res.steps.length - 1].mat;
+                    const rrefEqLines = lastMat.map(
+                        (rFrac, idx) => `Baris ${idx + 1} RREF: <strong>${formatSplRowEquationHtml(rFrac, n)}</strong>`
+                    );
+                    stage2Html = renderSubphaseGroupHtml(
+                        "Tahap 2",
+                        "Pembacaan Langsung Matriks Eselon Baris Tereduksi (RREF)",
+                        `<div class="obe-steps-container">${renderStepCardHtml({
+                            badge: "RREF",
+                            title: "Baca Nilai Variabel dari Matriks Hasil Gauss-Jordan",
+                            desc: "Setiap 1 utama sudah nol di atas dan di bawahnya sehingga nilai variabel dapat langsung dibaca:",
+                            bodyLines: [
+                                ...rrefEqLines,
+                                res.status === "infinite"
+                                    ? `Dengan menetapkan variabel bebas = 0 diperoleh: ${solAssignments.join(", ")}.`
+                                    : `Diperoleh solusi tunggal: ${solAssignments.join(", ")}.`
+                            ]
+                        })}</div>`
+                    );
+                }
+
+                kesimpulanLines =
+                    res.status === "infinite"
+                        ? [
+                              `SPL konsisten dengan <strong>tak hingga banyak solusi</strong> karena terdapat variabel bebas.`,
+                              `Jadi, dengan memilih parameter bebas = 0 diperoleh salah satu solusi: <span class="vec-formula-highlight">${solAssignments.join(", ")}</span>.`
+                          ]
+                        : [
+                              `Dari hasil penyelesaian metode ${methodLabel}, SPL konsisten dengan solusi tunggal.`,
+                              `Jadi, himpunan penyelesaiannya adalah <span class="vec-formula-highlight">${solAssignments.join(", ")}</span>.`
+                          ];
+
+                verdictHtml = `
+          <div class="spl-solution-card">
+            <span class="spl-solution-title">Hasil Akhir Sistem Persamaan Linier</span>
+            <div class="spl-solution-values">${solutionBadgesHtml}${infiniteNoticeHtml}</div>
+          </div>
+        `;
+            }
+
+            const splOutputEl = document.getElementById("spl-result-output");
+            if (splOutputEl) {
+                splOutputEl.innerHTML = renderAcademicStructureHtml({
+                    idPrefix: "spl",
+                    diketahuiTitle: `Sistem Persamaan Linear (${m} Persamaan, ${n} Variabel)`,
+                    diketahuiRawHtml: `
+                      <div class="vec-formula-line">Metode penyelesaian: <strong>${methodLabel}</strong></div>
+                      ${alignedInitialSplHtml}
+                      <div class="vec-formula-line">Matriks augmented awal [ A | k ]:${renderAugmentedTableHtml(initialMat)}</div>
+                    `,
+                    ditanyaTitle: "Himpunan Penyelesaian SPL",
+                    ditanyaLines: [
+                        `Tentukan nilai variabel <strong>${varListText}</strong> yang memenuhi seluruh persamaan linear di atas.`
+                    ],
+                    penyelesaianHtml: `${stage1Html}${stage2Html}`,
+                    kesimpulanTitle: "Kesimpulan Penyelesaian SPL",
+                    kesimpulanLines,
+                    verdictHtml
+                });
             }
 
             splResultArea.classList.remove("hidden");

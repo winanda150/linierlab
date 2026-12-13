@@ -162,7 +162,10 @@
         const k2 = parseStrictFrac(scalarV);
 
         if (u.some((c) => c === null) || v.some((c) => c === null) || k1 === null || k2 === null) {
-            return { success: false, error: "Pastikan seluruh komponen vektor dan pengali skalar berupa angka atau pecahan valid (contoh: 3, -2, 0.5, 1/2)." };
+            return {
+                success: false,
+                error: "Pastikan seluruh komponen vektor dan pengali skalar berupa angka atau pecahan valid (contoh: 3, -2, 0.5, 1/2)."
+            };
         }
 
         const isSub = op === "sub";
@@ -183,20 +186,8 @@
         });
 
         const magResult = computeMagnitude(result);
+        const spaceTag = u.length === 2 ? "R²" : "R³";
         const steps = [];
-
-        steps.push({
-            badge: "Diketahui",
-            title: "Identifikasi Komponen Vektor",
-            desc: `Nyatakan vektor u dan v dalam bentuk vektor kolom (${u.length === 2 ? "R²" : "R³"}):`,
-            bodyHtml: `
-        <div class="vec-step-math-row">
-          ${renderColumnVectorHtml(u, "u")}
-          <span class="vec-step-sep">dan</span>
-          ${renderColumnVectorHtml(v, "v")}
-        </div>
-      `
-        });
 
         if (hasCustomScalar) {
             steps.push({
@@ -242,7 +233,7 @@
         });
 
         steps.push({
-            badge: "Hasil Akhir",
+            badge: "Notasi & Panjang",
             title: "Representasi Vektor Hasil & Panjangnya",
             desc: `Vektor hasil r = ${exprTitle} dapat ditulis dalam 3 notasi penulisan yang setara:`,
             bodyHtml: `
@@ -275,6 +266,21 @@
 
         return {
             success: true,
+            diketahuiRawHtml: `
+        <div class="vec-step-math-row">
+          ${renderColumnVectorHtml(u, "u")}
+          <span class="vec-step-sep">dan</span>
+          ${renderColumnVectorHtml(v, "v")}
+          <span class="vec-step-sep">di <strong>${spaceTag}</strong></span>
+        </div>
+        ${hasCustomScalar ? `<div class="vec-formula-line">Skalar pengali: <strong>k₁ = ${k1.toMathDisplayHtml()}</strong> dan <strong>k₂ = ${k2.toMathDisplayHtml()}</strong>.</div>` : ""}
+      `,
+            ditanyaLines: [
+                `Tentukan vektor hasil <strong>r = ${exprTitle}</strong> dalam bentuk kolom, baris, dan basis satuan, serta panjang vektor <strong>|r|</strong>.`
+            ],
+            kesimpulanLines: [
+                `Jadi, hasil operasi <strong>${exprTitle}</strong> adalah <strong>${renderRowVectorHtml(result)}</strong> atau <strong>${renderBasisHtml(result)}</strong>, dengan panjang <span class="vec-formula-highlight">|r| = ${magResult.simplified.html}</span>.`
+            ],
             summaryTitle: `Hasil ${exprTitle}`,
             summaryValueHtml: `${renderRowVectorHtml(result)} <span class="vec-summary-sub">atau ${renderBasisHtml(result)}</span>`,
             steps,
@@ -298,18 +304,6 @@
 
         const steps = [
             {
-                badge: "Diketahui",
-                title: "Komponen Vektor v",
-                desc: `Vektor pada ruang ${v.length === 2 ? "R²" : "R³"} memiliki komponen:`,
-                bodyHtml: `
-          <div class="vec-step-math-row">
-            ${renderColumnVectorHtml(v, "v")}
-            <span class="vec-eq-sign">⇔</span>
-            <span>v = ${renderRowVectorHtml(v)} = ${renderBasisHtml(v)}</span>
-          </div>
-        `
-            },
-            {
                 badge: "Rumus",
                 title: "Gunakan Rumus Panjang Vektor (Teorema Pythagoras)",
                 desc: "Panjang vektor dihitung dari akar kuadrat jumlah kuadrat semua komponennya:",
@@ -328,7 +322,7 @@
         `
             },
             {
-                badge: "Hasil Akhir",
+                badge: "Sederhanakan",
                 title: "Penyederhanaan Bentuk Akar",
                 desc: simplified.isExactRational
                     ? "Nilai di dalam akar merupakan kuadrat sempurna:"
@@ -351,6 +345,17 @@
 
         return {
             success: true,
+            diketahuiRawHtml: `
+        <div class="vec-step-math-row">
+          ${renderColumnVectorHtml(v, "v")}
+          <span class="vec-eq-sign">⇔</span>
+          <span>v = ${renderRowVectorHtml(v)} = ${renderBasisHtml(v)} (${v.length === 2 ? "R²" : "R³"})</span>
+        </div>
+      `,
+            ditanyaLines: [`Tentukan besar / panjang vektor <strong>|v|</strong> dalam bentuk akar eksak paling sederhana.`],
+            kesimpulanLines: [
+                `Jadi, besar / panjang vektor v = ${renderRowVectorHtml(v)} adalah <span class="vec-formula-highlight">|v| = ${simplified.html}</span>${decBadge}.`
+            ],
             summaryTitle: "Besar / Panjang Vektor |v|",
             summaryValueHtml: `<strong>|v| = ${simplified.html}</strong>${!simplified.isExactRational ? ` <span class="vec-summary-sub">(≈ ${simplified.decimal.toFixed(4)})</span>` : ""}`,
             steps,
@@ -378,18 +383,6 @@
 
         const steps = [
             {
-                badge: "Diketahui",
-                title: "Nyatakan Titik Sebagai Vektor Posisi",
-                desc: "Titik pangkal P₁ dan titik ujung P₂ dinyatakan relatif terhadap titik pusat koordinat O:",
-                bodyHtml: `
-          <div class="vec-step-math-row">
-            ${renderColumnVectorHtml(p1, "OP₁")}
-            <span class="vec-step-sep">dan</span>
-            ${renderColumnVectorHtml(p2, "OP₂")}
-          </div>
-        `
-            },
-            {
                 badge: "Rumus",
                 title: "Rumus Vektor Posisi P₁P₂",
                 desc: "Vektor yang berarah dari titik P₁ menuju titik P₂ dihitung dengan selisih koordinat akhir dikurangi koordinat awal:",
@@ -412,7 +405,7 @@
         `
             },
             {
-                badge: "Hasil Akhir",
+                badge: "Notasi & Jarak",
                 title: "Notasi Vektor P₁P₂ & Jarak Antar Titik",
                 desc: "Hasil vektor arah beserta jarak (magnitudo) dari P₁ ke P₂:",
                 bodyHtml: `
@@ -449,6 +442,20 @@
 
         return {
             success: true,
+            diketahuiRawHtml: `
+        <div class="vec-step-math-row">
+          ${renderColumnVectorHtml(p1, "OP₁")}
+          <span class="vec-step-sep">dan</span>
+          ${renderColumnVectorHtml(p2, "OP₂")}
+          <span class="vec-step-sep">(${p1.length === 2 ? "R²" : "R³"})</span>
+        </div>
+      `,
+            ditanyaLines: [
+                `Tentukan vektor berarah <strong>P₁P₂</strong> dari titik pangkal P₁ menuju P₂ serta jarak antara kedua titik tersebut (<strong>|P₁P₂|</strong>).`
+            ],
+            kesimpulanLines: [
+                `Jadi, vektor dari P₁ ke P₂ adalah <strong>P₁P₂ = ${renderRowVectorHtml(result)}</strong> (${renderBasisHtml(result)}) dengan jarak <span class="vec-formula-highlight">|P₁P₂| = ${mag.simplified.html}</span>.`
+            ],
             summaryTitle: "Vektor P₁P₂",
             summaryValueHtml: `${renderRowVectorHtml(result)} <span class="vec-summary-sub">|P₁P₂| = ${mag.simplified.text}</span>`,
             steps,
@@ -560,7 +567,8 @@
                             ok = false;
                             break;
                         }
-                        const cFrac = rawNum === "" || rawNum === "+" ? new Frac(1, 1) : rawNum === "-" ? new Frac(-1, 1) : parseStrictFrac(rawNum);
+                        const cFrac =
+                            rawNum === "" || rawNum === "+" ? new Frac(1, 1) : rawNum === "-" ? new Frac(-1, 1) : parseStrictFrac(rawNum);
                         if (!cFrac) {
                             ok = false;
                             break;
@@ -599,18 +607,6 @@
 
         const steps = [
             {
-                badge: "Diketahui",
-                title: "Persamaan Kesamaan Dua Vektor (p = q)",
-                desc: "Dua vektor dikatakan sama apabila setiap komponen yang bersesuaian bernilai sama:",
-                bodyHtml: `
-          <div class="vec-step-math-row">
-            ${renderColumnVectorHtml([], "p", pColRows)}
-            <span class="vec-eq-sign">=</span>
-            ${renderColumnVectorHtml([], "q", qColRows)}
-          </div>
-        `
-            },
-            {
                 badge: "Selesaikan Baris",
                 title: "Samakan & Isolasi Variabel Tiap Komponen",
                 desc: "Selesaikan persamaan linear satu variabel untuk masing-masing baris secara berurutan:",
@@ -621,7 +617,11 @@
                     if (st.isIdentity) {
                         return `<div class="vec-eq-step-card"><span class="vec-eq-row-tag">Baris ${st.row}:</span> ${escapeHtml(st.leftRaw)} = ${escapeHtml(st.rightRaw)} (Identitas terpenuhi)</div>`;
                     }
-                    const coefDisplay = st.netCoef.isOne() ? "" : st.netCoef.n === -1 && st.netCoef.d === 1 ? "−" : st.netCoef.toMathDisplayHtml();
+                    const coefDisplay = st.netCoef.isOne()
+                        ? ""
+                        : st.netCoef.n === -1 && st.netCoef.d === 1
+                          ? "−"
+                          : st.netCoef.toMathDisplayHtml();
                     const mixedSuffix = st.mixedHtml ? ` <span class="vec-eq-sign">=</span> ${st.mixedHtml}` : "";
                     return `
                 <div class="vec-eq-step-card">
@@ -645,7 +645,7 @@
         if (targetResult) {
             const mixedPart = targetResult.mixedHtml ? ` = <strong>${targetResult.mixedHtml}</strong>` : "";
             steps.push({
-                badge: "Hasil Akhir",
+                badge: "Substitusi Target",
                 title: `Hitung Nilai ${escapeHtml(targetResult.expr)}`,
                 desc: "Substitusi nilai variabel yang telah diperoleh ke dalam pertanyaan soal:",
                 bodyHtml: `
@@ -663,12 +663,33 @@
             })
             .join(" ");
 
+        const varPlainSummary = Object.entries(solvedVars)
+            .map(([k, val]) => `${escapeHtml(k)} = <strong>${val.toMathDisplayHtml()}</strong>`)
+            .join(", ");
+
         const summaryHtml = targetResult
             ? `${varSummaryHtml} <span class="vec-summary-arrow">⇒</span> <strong>${escapeHtml(targetResult.expr)} = ${targetResult.mixedHtml || targetResult.value.toMathDisplayHtml()}</strong>`
             : varSummaryHtml;
 
         return {
             success: true,
+            diketahuiRawHtml: `
+        <div class="vec-step-math-row">
+          ${renderColumnVectorHtml([], "p", pColRows)}
+          <span class="vec-eq-sign">=</span>
+          ${renderColumnVectorHtml([], "q", qColRows)}
+        </div>
+      `,
+            ditanyaLines: [
+                `Tentukan nilai variabel yang memenuhi kesamaan vektor <strong>p = q</strong>${targetResult ? `, lalu hitung nilai <strong>${escapeHtml(targetResult.expr)}</strong>` : ""}.`
+            ],
+            kesimpulanLines: [
+                `Jadi, dari kesamaan p = q diperoleh ${varPlainSummary}${
+                    targetResult
+                        ? `, sehingga nilai <span class="vec-formula-highlight">${escapeHtml(targetResult.expr)} = ${targetResult.mixedHtml || targetResult.value.toMathDisplayHtml()}</span>`
+                        : ""
+                }.`
+            ],
             summaryTitle: "Solusi Kesamaan Vektor",
             summaryValueHtml: summaryHtml,
             steps,
@@ -773,8 +794,12 @@
         }
 
         const sumRowHtml = [
-            parsedSteps.map((s) => (s.stepVec[0].isNegative() ? `(${s.stepVec[0].toMathDisplayHtml()})` : s.stepVec[0].toMathDisplayHtml())).join(" + "),
-            parsedSteps.map((s) => (s.stepVec[1].isNegative() ? `(${s.stepVec[1].toMathDisplayHtml()})` : s.stepVec[1].toMathDisplayHtml())).join(" + ")
+            parsedSteps
+                .map((s) => (s.stepVec[0].isNegative() ? `(${s.stepVec[0].toMathDisplayHtml()})` : s.stepVec[0].toMathDisplayHtml()))
+                .join(" + "),
+            parsedSteps
+                .map((s) => (s.stepVec[1].isNegative() ? `(${s.stepVec[1].toMathDisplayHtml()})` : s.stepVec[1].toMathDisplayHtml()))
+                .join(" + ")
         ];
 
         const steps = [
@@ -832,6 +857,18 @@
         const activeVec = hasNonZeroStart ? finalPos : totalDisp;
         return {
             success: true,
+            diketahuiLines: [
+                `Posisi awal: <strong>P₀ = ${renderRowVectorHtml(startVec)}</strong>`,
+                ...parsedSteps.map((s) => `Langkah perpindahan ${s.idx}: <strong>${escapeHtml(s.descText)}</strong>`)
+            ],
+            ditanyaLines: [
+                hasNonZeroStart
+                    ? `Tentukan <strong>posisi akhir</strong> beserta <strong>besar perpindahan total |Δr|</strong> setelah seluruh langkah perpindahan.`
+                    : `Tentukan <strong>vektor perpindahan total</strong> beserta <strong>jarak tempuh lurus |Δr|</strong>.`
+            ],
+            kesimpulanLines: [
+                `Jadi, ${hasNonZeroStart ? "posisi akhir" : "vektor perpindahan total"} adalah <strong>${renderRowVectorHtml(activeVec)}</strong> (${renderBasisHtml(activeVec)}) dengan besar perpindahan <span class="vec-formula-highlight">|Δr| = ${magDisp.simplified.html}</span>.`
+            ],
             summaryTitle: hasNonZeroStart ? "Posisi Akhir" : "Vektor Perpindahan Total",
             summaryValueHtml: `${renderRowVectorHtml(activeVec)} <span class="vec-summary-sub">|Δr| = ${magDisp.simplified.text}</span>`,
             steps,
@@ -1013,7 +1050,7 @@
         const root = document.getElementById("section-vector");
         if (!root) return;
 
-        const { escapeHtml, parseVectorNotation } = getCore();
+        const { escapeHtml } = getCore();
 
         let currentMode = "ops"; // 'ops' | 'magnitude' | 'two_points' | 'equality' | 'story'
         let currentDim = 2; // 2 | 3
@@ -1040,10 +1077,7 @@
         const computeBtn = document.getElementById("vec-btn-compute");
         const errorBox = document.getElementById("vec-error-box");
         const resultArea = document.getElementById("vec-result-area");
-        const summaryTitleEl = document.getElementById("vec-summary-title");
-        const summaryValuesEl = document.getElementById("vec-summary-values");
-        const stepsListEl = document.getElementById("vec-steps-list");
-        const plotHostEl = document.getElementById("vec-plot-host");
+        const resultOutput = document.getElementById("vec-result-output");
 
         // Story builder state
         let storyStepsState = [
@@ -1339,33 +1373,6 @@
             });
         }
 
-        // Quick notation parsers ("3i - 2j" -> input boxes)
-        function bindNotationParser(inputId, btnId, targetContainerId) {
-            const txtEl = document.getElementById(inputId);
-            const btnEl = document.getElementById(btnId);
-            if (!txtEl || !btnEl) return;
-            const apply = () => {
-                const parsed = parseVectorNotation(txtEl.value, currentDim);
-                if (!parsed) {
-                    showError("Format notasi tidak dikenali. Contoh valid: '3i - 2j + 7k', '(1, -3)', atau '7i + 24j'.");
-                    return;
-                }
-                hideResults();
-                createAxisInputs(targetContainerId, targetContainerId.includes("-u-") ? "u" : "v", currentDim, parsed);
-            };
-            btnEl.addEventListener("click", apply);
-            txtEl.addEventListener("keydown", (e) => {
-                if (e.key === "Enter") {
-                    e.preventDefault();
-                    if (e.isComposing || e.keyCode === 229) return;
-                    apply();
-                }
-            });
-        }
-        bindNotationParser("vec-u-quick", "vec-u-quick-btn", "vec-u-inputs");
-        bindNotationParser("vec-v-quick", "vec-v-quick-btn", "vec-v-inputs");
-        bindNotationParser("vec-mag-quick", "vec-mag-quick-btn", "vec-mag-inputs");
-
         // Tombol preset contoh cepat perhitungan vektor
         root.querySelectorAll(".vec-preset-btn").forEach((btn) => {
             btn.addEventListener("click", () => {
@@ -1453,37 +1460,45 @@
                 return;
             }
             if (errorBox) errorBox.classList.add("hidden");
-            if (summaryTitleEl) summaryTitleEl.textContent = res.summaryTitle;
-            if (summaryValuesEl) summaryValuesEl.innerHTML = res.summaryValueHtml;
 
-            if (stepsListEl) {
-                const stepNodes = res.steps.map((st, idx) => {
-                    const card = document.createElement("div");
-                    card.className = "obe-step-card vec-step-card";
-                    card.innerHTML = `
-            <div class="obe-step-header">
-              <div class="obe-header-left">
-                <span class="step-num-badge">Langkah ${idx + 1}</span>
-                <h3 class="obe-step-title">${escapeHtml(st.title)}</h3>
-              </div>
-              <span class="obe-type-badge">${escapeHtml(st.badge)}</span>
-            </div>
-            <p class="obe-step-desc">${escapeHtml(st.desc)}</p>
-            <div class="vec-step-body">${st.bodyHtml}</div>
-          `;
-                    return card;
+            const { renderStepCardHtml, renderAcademicStructureHtml } = getCore();
+            const stepsHtml = res.steps
+                .map((st, idx) =>
+                    renderStepCardHtml({
+                        badge: `Langkah ${idx + 1}`,
+                        title: escapeHtml(st.title),
+                        desc: escapeHtml(st.desc),
+                        typeBadge: escapeHtml(st.badge),
+                        rawBodyHtml: st.bodyHtml
+                    })
+                )
+                .join("");
+
+            const plotHtml = res.plotData ? `<div class="vec-plot-sticky">${renderVector2DPlotSvg(res.plotData)}</div>` : "";
+            const penyelesaianHtml = plotHtml
+                ? `<div class="vec-result-split"><div class="obe-steps-container">${stepsHtml}</div>${plotHtml}</div>`
+                : `<div class="obe-steps-container">${stepsHtml}</div>`;
+
+            const summaryCardHtml = `
+        <div class="spl-solution-card">
+          <span class="spl-solution-title">${escapeHtml(res.summaryTitle)}</span>
+          <div class="spl-solution-values vec-summary-values">${res.summaryValueHtml}</div>
+        </div>
+      `;
+
+            if (resultOutput) {
+                resultOutput.innerHTML = renderAcademicStructureHtml({
+                    idPrefix: "vec",
+                    diketahuiTitle: "Data Vektor / Titik / Persamaan yang Diketahui",
+                    diketahuiLines: res.diketahuiLines || [],
+                    diketahuiRawHtml: res.diketahuiRawHtml || "",
+                    ditanyaTitle: "Hal yang Ditanyakan",
+                    ditanyaLines: res.ditanyaLines || [],
+                    penyelesaianHtml,
+                    kesimpulanTitle: "Kesimpulan Hasil Vektor",
+                    kesimpulanLines: res.kesimpulanLines || [],
+                    verdictHtml: summaryCardHtml
                 });
-                stepsListEl.replaceChildren(...stepNodes);
-            }
-
-            if (plotHostEl) {
-                if (res.plotData) {
-                    plotHostEl.innerHTML = renderVector2DPlotSvg(res.plotData);
-                    plotHostEl.classList.remove("hidden");
-                } else {
-                    plotHostEl.replaceChildren();
-                    plotHostEl.classList.add("hidden");
-                }
             }
 
             if (resultArea) {

@@ -181,12 +181,7 @@
             return "gauss_jordan";
         }
 
-        if (
-            /\bgauss\b/.test(lower) ||
-            lower.includes("eselon baris") ||
-            lower.includes("substitusi balik") ||
-            /\bref\b/.test(lower)
-        ) {
+        if (/\bgauss\b/.test(lower) || lower.includes("eselon baris") || lower.includes("substitusi balik") || /\bref\b/.test(lower)) {
             return "gauss";
         }
 
@@ -856,9 +851,7 @@ Output WAJIB JSON murni:
                     if (!normalizedMat) {
                         throw new Error("Dimensi matriks hasil ekstraksi AI tidak valid.");
                     }
-                    const isAllCoeffZero = normalizedMat.every((row) =>
-                        row.slice(0, normalizedMat.length).every((val) => val === 0)
-                    );
+                    const isAllCoeffZero = normalizedMat.every((row) => row.slice(0, normalizedMat.length).every((val) => val === 0));
                     if (isAllCoeffZero) {
                         throw new Error("Model AI tidak dapat menemukan persamaan linear yang valid dari soal tersebut.");
                     }

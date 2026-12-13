@@ -663,15 +663,7 @@
                         return;
                     }
 
-                    res = combineMatrices(
-                        leftMat,
-                        rightMat,
-                        rawKa,
-                        rawKb,
-                        opType === "sub" ? "-" : "+",
-                        leftLabel,
-                        rightLabel
-                    );
+                    res = combineMatrices(leftMat, rightMat, rawKa, rawKb, opType === "sub" ? "-" : "+", leftLabel, rightLabel);
                 } else {
                     res =
                         opType === "add"
@@ -692,92 +684,147 @@
             }
 
             const opSign = res.op === "add" ? "+" : res.op === "sub" ? "−" : res.op === "combo" ? (res.sign === "-" ? "−" : "+") : "×";
-            let html = "";
+            const { renderStepCardHtml, renderSubphaseGroupHtml, renderAcademicStructureHtml } = App.Core;
 
-            // 0. Khusus Pengali Skalar (combo): tampilkan langkah pengalian 5A = 5 [A] = [hasil] & 3B = 3 [B] = [hasil] secara berurutan
-            if (res.op === "combo" && res.origA && res.origB) {
-                html += `
-        <div class="mat-plain-section">
-          <h4 class="mat-detail-title">Langkah 1: Hitung Pengalian Skalar (${escapeHtml(res.labelA)} dan ${escapeHtml(res.labelB)})</h4>
-          <div class="mat-scalar-steps-stack">
-            <div class="mat-equation-plain mat-scalar-eq-row">
-              <div class="mat-scalar-input-group">
-                <span class="mat-label">${escapeHtml(res.labelA)} = ${res.kA.toMathDisplayHtml(false)}</span>
-                ${renderBracketMatrixHtml(res.origA, "")}
-              </div>
-              <span class="mat-op-sign">=</span>
-              ${renderBracketMatrixHtml(res.matA, "")}
-            </div>
-            <div class="mat-equation-plain mat-scalar-eq-row">
-              <div class="mat-scalar-input-group">
-                <span class="mat-label">${escapeHtml(res.labelB)} = ${res.kB.toMathDisplayHtml(false)}</span>
-                ${renderBracketMatrixHtml(res.origB, "")}
-              </div>
-              <span class="mat-op-sign">=</span>
-              ${renderBracketMatrixHtml(res.matB, "")}
-            </div>
-          </div>
-        </div>
-      `;
-            }
+            const dispMatA = res.op === "combo" && res.origA ? res.origA : res.matA;
+            const dispMatB = res.op === "combo" && res.origB ? res.origB : res.matB;
+            const rowsLeft = dispMatA.length;
+            const colsLeft = dispMatA[0].length;
+            const rowsRight = dispMatB.length;
+            const colsRight = dispMatB[0].length;
+            const rawLblA = isSwapped ? "B" : "A";
+            const rawLblB = isSwapped ? "A" : "B";
+            const opExprLabel =
+                res.op === "multiply"
+                    ? `${escapeHtml(res.labelA || "A")} × ${escapeHtml(res.labelB || "B")}`
+                    : `${escapeHtml(res.labelA || "A")} ${opSign} ${escapeHtml(res.labelB || "B")}`;
 
-            // 1. Matriks A dan Matriks B yang Dioperasikan (di atas, tanpa box pembungkus)
-            const operandsTitle =
-                res.op === "combo"
-                    ? `Langkah 2: Operasikan Hasil (${escapeHtml(res.labelA || "A")} ${opSign} ${escapeHtml(res.labelB || "B")})`
-                    : `Matriks yang Dioperasikan (${escapeHtml(res.labelA || "A")} ${opSign} ${escapeHtml(res.labelB || "B")}):`;
-            html += `
-        <div class="mat-plain-section">
-          <h4 class="mat-detail-title">${operandsTitle}</h4>
-          <div class="mat-equation-plain">
-            ${renderBracketMatrixHtml(res.matA, res.labelA || "A")}
-            <span class="mat-op-sign">${opSign}</span>
-            ${renderBracketMatrixHtml(res.matB, res.labelB || "B")}
-          </div>
+            const diketahuiRawHtml = `
+        <div class="mat-equation-plain" style="justify-content:flex-start;">
+          ${renderBracketMatrixHtml(dispMatA, res.op === "combo" ? rawLblA : res.labelA || "A")}
+          <span class="mat-op-sign" style="font-size:0.9rem;color:var(--text-muted);font-weight:700;">(${rowsLeft}×${colsLeft})</span>
+          <span class="mat-op-sign">,</span>
+          ${renderBracketMatrixHtml(dispMatB, res.op === "combo" ? rawLblB : res.labelB || "B")}
+          <span class="mat-op-sign" style="font-size:0.9rem;color:var(--text-muted);font-weight:700;">(${rowsRight}×${colsRight})</span>
         </div>
+        ${
+            res.op === "combo"
+                ? `<div class="vec-formula-line">Skalar pengali: <strong>k₁ = ${res.kA.toMathDisplayHtml(false)}</strong> (untuk ${escapeHtml(rawLblA)}) dan <strong>k₂ = ${res.kB.toMathDisplayHtml(false)}</strong> (untuk ${escapeHtml(rawLblB)}).</div>`
+                : ""
+        }
       `;
 
-            // 2. Hasil Akhir Matriks (di bawah Matriks yang Dioperasikan, tanpa box pembungkus)
-            const opLabel =
-                res.op === "add"
-                    ? "Penjumlahan Matriks"
-                    : res.op === "sub"
-                      ? "Pengurangan Matriks"
-                      : res.op === "combo"
-                        ? "Kombinasi Matriks"
-                        : "Perkalian Matriks";
-            html += `
-        <div class="mat-plain-section">
-          <h4 class="mat-detail-title">Hasil Akhir ${opLabel}</h4>
-          <div class="mat-equation-plain">
-            ${renderBracketMatrixHtml(res.result, "")}
-          </div>
-        </div>
-      `;
+            const ditanyaLines = [
+                `Hitung hasil <strong>${escapeHtml(res.title)}</strong> (${opExprLabel}) beserta langkah perhitungan tiap elemennya.`
+            ];
 
-            // 3. Tampilan Langkah Perhitungan Rinci (hanya untuk Perkalian Matriks)
-            if (res.op === "multiply" && res.detailSteps && res.detailSteps.length > 0) {
-                html += `
-          <div class="mat-detail-steps-card">
-            <h4 class="mat-detail-title">${escapeHtml(res.title)}: Langkah Perhitungan Rinci Elemen per Elemen</h4>
-            <div class="mat-steps-grid">
-        `;
+            const stepGridCards = [];
+            if (res.detailSteps && res.detailSteps.length > 0) {
                 for (let r = 0; r < res.detailSteps.length; r++) {
                     for (let c = 0; c < res.detailSteps[r].length; c++) {
                         const step = res.detailSteps[r][c];
-                        html += `
+                        stepGridCards.push(`
               <div class="mat-step-item">
                 <span class="mat-step-pos">Baris ${step.r}, Kolom ${step.c}</span>
                 <span class="mat-step-calc">${step.formulaHtml}</span>
               </div>
-            `;
+            `);
                     }
                 }
-                html += `
-            </div>
-          </div>
-        `;
             }
+
+            const ruleCheckCard = renderStepCardHtml({
+                badge: "Langkah 1",
+                title: "Verifikasi Syarat Ordo Matriks",
+                desc: escapeHtml(res.rule),
+                bodyLines: [
+                    res.op === "multiply"
+                        ? `Kolom matriks ${escapeHtml(res.labelA)} (${colsLeft}) = Baris matriks ${escapeHtml(res.labelB)} (${rowsRight}) → syarat terpenuhi, matriks hasil berordo <strong>${escapeHtml(res.order)}</strong>.`
+                        : `Kedua matriks berordo sama (<strong>${escapeHtml(res.order)}</strong>), sehingga operasi seletak dapat dilakukan.`
+                ]
+            });
+
+            const penyelesaianBlocks = [ruleCheckCard];
+
+            if (res.op === "combo" && res.origA && res.origB) {
+                const scalarCardHtml = renderStepCardHtml({
+                    badge: "Langkah 2",
+                    title: `Hitung Pengalian Skalar (${escapeHtml(res.labelA)} dan ${escapeHtml(res.labelB)})`,
+                    desc: "Kalikan masing-masing elemen matriks dengan skalarnya terlebih dahulu:",
+                    rawBodyHtml: `
+            <div class="mat-scalar-steps-stack">
+              <div class="mat-equation-plain mat-scalar-eq-row">
+                <div class="mat-scalar-input-group">
+                  <span class="mat-label">${escapeHtml(res.labelA)} = ${res.kA.toMathDisplayHtml(false)}</span>
+                  ${renderBracketMatrixHtml(res.origA, "")}
+                </div>
+                <span class="mat-op-sign">=</span>
+                ${renderBracketMatrixHtml(res.matA, "")}
+              </div>
+              <div class="mat-equation-plain mat-scalar-eq-row">
+                <div class="mat-scalar-input-group">
+                  <span class="mat-label">${escapeHtml(res.labelB)} = ${res.kB.toMathDisplayHtml(false)}</span>
+                  ${renderBracketMatrixHtml(res.origB, "")}
+                </div>
+                <span class="mat-op-sign">=</span>
+                ${renderBracketMatrixHtml(res.matB, "")}
+              </div>
+            </div>
+          `
+                });
+                penyelesaianBlocks.push(scalarCardHtml);
+            }
+
+            const elemStepNum = res.op === "combo" ? "Langkah 3" : "Langkah 2";
+            const elemCalcCard = renderStepCardHtml({
+                badge: elemStepNum,
+                title:
+                    res.op === "multiply"
+                        ? `Hitung Perkalian Baris × Kolom Tiap Elemen (${opExprLabel})`
+                        : `Operasikan Elemen Seletak (${opExprLabel})`,
+                desc:
+                    res.op === "multiply"
+                        ? "Kalikan setiap elemen baris matriks kiri dengan elemen kolom matriks kanan lalu jumlahkan:"
+                        : `Operasikan tiap posisi baris dan kolom yang bersesuaian:`,
+                rawBodyHtml: `
+          <div class="mat-equation-plain" style="justify-content:flex-start;margin-bottom:0.65rem;">
+            ${renderBracketMatrixHtml(res.matA, res.labelA || "A")}
+            <span class="mat-op-sign">${opSign}</span>
+            ${renderBracketMatrixHtml(res.matB, res.labelB || "B")}
+          </div>
+          <div class="mat-steps-grid">${stepGridCards.join("")}</div>
+        `
+            });
+            penyelesaianBlocks.push(
+                renderSubphaseGroupHtml(
+                    res.op === "combo" ? "Tahap Komputasi" : "Langkah Elemen",
+                    `Perhitungan Matriks Hasil (${opExprLabel})`,
+                    `<div class="obe-steps-container">${penyelesaianBlocks.splice(0).concat(elemCalcCard).join("")}</div>`
+                )
+            );
+
+            const verdictMatrixHtml = `
+        <div class="mat-plain-section">
+          <h4 class="mat-detail-title">Matriks Hasil Akhir ${escapeHtml(res.title)} (Ordo ${escapeHtml(res.order)})</h4>
+          <div class="mat-equation-plain">
+            ${renderBracketMatrixHtml(res.result, opExprLabel)}
+          </div>
+        </div>
+      `;
+
+            const html = renderAcademicStructureHtml({
+                idPrefix: "mat",
+                diketahuiTitle: "Matriks yang Diketahui",
+                diketahuiRawHtml,
+                ditanyaTitle: "Operasi Matriks yang Dihitung",
+                ditanyaLines,
+                penyelesaianHtml: penyelesaianBlocks.join(""),
+                kesimpulanTitle: `Kesimpulan ${escapeHtml(res.title)}`,
+                kesimpulanLines: [
+                    `Jadi, hasil <strong>${escapeHtml(res.title)}</strong> (${opExprLabel}) adalah matriks berordo <strong>${escapeHtml(res.order)}</strong> sebagai berikut:`
+                ],
+                verdictHtml: verdictMatrixHtml
+            });
 
             showResult(html);
         }

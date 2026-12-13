@@ -35,9 +35,7 @@
         };
 
         const sectionIds = Object.keys(ROUTE_META);
-        const sections = sectionIds
-            .map((id) => document.getElementById(id))
-            .filter(Boolean);
+        const sections = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
 
         const navButtons = Array.from(document.querySelectorAll("[data-nav-target]"));
         const appWorkspace = document.querySelector(".app-workspace");

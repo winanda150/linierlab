@@ -597,7 +597,7 @@
             </div>
 
             <button type="button" id="mat-btn-compute" class="submit-btn">
-              Hitung Operasi Matriks
+              Selesaikan Operasi Matriks
             </button>
 
             <div id="mat-ops-error" class="error-box hidden" role="alert"></div>
@@ -714,21 +714,11 @@
             <div class="vec-dual-panel">
               <div class="vec-panel-card">
                 <h2 class="vec-panel-title">Vektor u</h2>
-                <div class="vec-quick-parse-row">
-                  <input type="text" id="vec-u-quick" class="vec-quick-input" placeholder="Ketik cepat: 3i - 2j atau (1, -3)"
-                    aria-label="Input notasi cepat vektor u">
-                  <button type="button" id="vec-u-quick-btn" class="vec-quick-btn">Terapkan</button>
-                </div>
                 <div id="vec-u-inputs" class="vec-axes-row"></div>
               </div>
 
               <div class="vec-panel-card">
                 <h2 class="vec-panel-title">Vektor v</h2>
-                <div class="vec-quick-parse-row">
-                  <input type="text" id="vec-v-quick" class="vec-quick-input" placeholder="Ketik cepat: -2i + 6j atau (1, 1)"
-                    aria-label="Input notasi cepat vektor v">
-                  <button type="button" id="vec-v-quick-btn" class="vec-quick-btn">Terapkan</button>
-                </div>
                 <div id="vec-v-inputs" class="vec-axes-row"></div>
               </div>
             </div>
@@ -737,12 +727,7 @@
           <div id="vec-panel-magnitude" class="hidden">
             <div class="vec-panel-card vec-panel-card--single">
               <h2 class="vec-panel-title">Komponen Vektor v</h2>
-              <p class="vec-panel-sub">Masukkan komponen vektor atau ketik notasi seperti <code>7i + 24j</code>:</p>
-              <div class="vec-quick-parse-row">
-                <input type="text" id="vec-mag-quick" class="vec-quick-input" placeholder="Contoh: 7i + 24j atau (3, 4)"
-                  aria-label="Input notasi cepat besar vektor">
-                <button type="button" id="vec-mag-quick-btn" class="vec-quick-btn">Terapkan</button>
-              </div>
+              <p class="vec-panel-sub">Masukkan komponen vektor di R² atau R³:</p>
               <div id="vec-mag-inputs" class="vec-axes-row"></div>
             </div>
           </div>
@@ -797,24 +782,13 @@
           </div>
 
           <button type="button" id="vec-btn-compute" class="submit-btn">
-            Hitung &amp; Tampilkan Langkah Vektor
+            Selesaikan Vektor
           </button>
 
           <div id="vec-error-box" class="error-box hidden" role="alert"></div>
 
           <div id="vec-result-area" class="result-area hidden" aria-live="polite">
-            <div class="spl-solution-card">
-              <span id="vec-summary-title" class="spl-solution-title">Hasil Akhir Vektor</span>
-              <div id="vec-summary-values" class="spl-solution-values vec-summary-values"></div>
-            </div>
-
-            <div class="vec-result-split">
-              <div>
-                <h2 class="obe-section-heading">Alur Penyelesaian Berurutan (Langkah demi Langkah):</h2>
-                <div id="vec-steps-list" class="obe-steps-container"></div>
-              </div>
-              <div id="vec-plot-host" class="vec-plot-sticky hidden"></div>
-            </div>
+            <div id="vec-result-output" class="vec-step-stack"></div>
           </div>
         </section>
 
@@ -851,6 +825,7 @@
             <button type="button" class="vs-preset-btn" data-preset="euc_r4">Euclides R⁴</button>
             <button type="button" class="vs-preset-btn" data-preset="lc_yes">Komb. Linear (Ya)</button>
             <button type="button" class="vs-preset-btn" data-preset="lc_no">Komb. Linear (Tidak)</button>
+            <button type="button" class="vs-preset-btn" data-preset="lc_rel">Bentuk Komb. Linear (Hal. 19)</button>
             <button type="button" class="vs-preset-btn" data-preset="span_fail">Tak Membangun R³</button>
             <button type="button" class="vs-preset-btn" data-preset="dep_r3">Bergantung Linear</button>
             <button type="button" class="vs-preset-btn" data-preset="basis_m22">Basis M₂ₓ₂ (det=48)</button>
@@ -871,14 +846,42 @@
                   <line x1="12" y1="16" x2="12" y2="12" />
                   <line x1="12" y1="8" x2="12.01" y2="8" />
                 </svg>
-                <span>Ringkasan Konsep Ruang Vektor (Pertemuan 10 &amp; 11)</span>
+                <span>Peta Materi &amp; Alur Penyelesaian Ruang Vektor (Pertemuan 10 &amp; 11)</span>
               </span>
               <span class="guide-summary-chevron" aria-hidden="true">▾</span>
             </summary>
             <div class="guide-disclosure-body">
-              <div><strong>1. Ruang Vektor &amp; Subruang:</strong> Himpunan W ⊆ V adalah subruang jika W ≠ ∅, tertutup terhadap penjumlahan (u + v ∈ W), dan tertutup terhadap perkalian skalar (ku ∈ W).</div>
-              <div><strong>2. Kombinasi Linear, Membangun &amp; Bebas Linear:</strong> Semuanya diuji lewat SPL dan OBE. S disebut <strong>basis</strong> jika sekaligus membangun V dan bebas linear.</div>
-              <div><strong>3. Rank &amp; Nulitas:</strong> Basis ruang kolom diambil dari kolom asal A yang memiliki 1 utama; basis ruang baris diperoleh lewat OBE pada Aᵀ; dim(ruang baris) = dim(ruang kolom) = <strong>rank</strong>, sedangkan dimensi ruang solusi Ax = 0 adalah <strong>nulitas</strong>.</div>
+              <div class="vs-roadmap-flow" aria-label="Alur Penyelesaian Standar">
+                <span class="vs-roadmap-step">1. Diketahui</span>
+                <span class="vs-roadmap-arrow" aria-hidden="true">→</span>
+                <span class="vs-roadmap-step">2. Ditanya</span>
+                <span class="vs-roadmap-arrow" aria-hidden="true">→</span>
+                <span class="vs-roadmap-step">3. Penyelesaian (Langkah demi Langkah)</span>
+                <span class="vs-roadmap-arrow" aria-hidden="true">→</span>
+                <span class="vs-roadmap-step">4. Kesimpulan</span>
+              </div>
+              <div class="vs-roadmap-grid">
+                <div class="vs-roadmap-card">
+                  <strong>1. Euclides (Rⁿ)</strong>
+                  <span>Hitung ū + v̄, k·ū, perkalian titik (ū • v̄), panjang vektor ‖ū‖, dan jarak d(ū, v̄) dalam akar eksak (+ grafik 3D di R³).</span>
+                </div>
+                <div class="vs-roadmap-card">
+                  <strong>2. Kombinasi Linear</strong>
+                  <span>Uji target c̄ (k₁ū + k₂v̄ = c̄) atau cari bentuk kombinasi antar vektor (k₁ā + k₂b̄ + k₃c̄ = 0̄) lewat SPL &amp; OBE.</span>
+                </div>
+                <div class="vs-roadmap-card">
+                  <strong>3. Membangun &amp; Basis</strong>
+                  <span>Uji apakah S = { v̄₁, v̄₂, … } membangun (ū sembarang) dan bebas linear (SPL homogen = 0̄) lewat OBE simbolik &amp; det(MK).</span>
+                </div>
+                <div class="vs-roadmap-card">
+                  <strong>4. Basis Subruang (Rank &amp; Nulitas)</strong>
+                  <span>OBE matriks A untuk Basis Ruang Kolom &amp; Rank, OBE Aᵀ untuk Basis Ruang Baris, serta parametrik Ax = 0 untuk Null Space &amp; Nulitas.</span>
+                </div>
+                <div class="vs-roadmap-card">
+                  <strong>5. Uji Subruang &amp; 10 Aksioma</strong>
+                  <span>Uji berurutan ke-4 syarat subruang: W ≠ ∅, W ⊆ V, tertutup penjumlahan, dan tertutup perkalian skalar.</span>
+                </div>
+              </div>
             </div>
           </details>
 
@@ -908,7 +911,15 @@
           <div id="vs-panel-lincomb" class="hidden">
             <div class="vs-panel-card">
               <div class="vs-panel-header">
-                <h2 class="vs-panel-title">Pemeriksaan Kombinasi Linear (w̄ = k₁v̄₁ + k₂v̄₂ + …)</h2>
+                <h2 class="vs-panel-title">Kombinasi Linear (Uji Target c̄ &amp; Bentuk Relasi)</h2>
+              </div>
+              <p class="vs-panel-sub">Pilih <strong>Uji Vektor Target</strong> untuk memeriksa c̄ = k₁ū + k₂v̄ (hal. 13–18), atau pilih <strong>Cari Bentuk Kombinasi</strong> untuk mencari bentuk kombinasi linear antar himpunan vektor ā, b̄, c̄ tanpa target terpisah (hal. 19).</p>
+              <div class="control-row">
+                <span class="control-label">Tipe Soal:</span>
+                <div class="pill-group" role="group" aria-label="Tipe Soal Kombinasi Linear">
+                  <button type="button" class="option-pill vs-lc-task-pill active" data-lctask="target" aria-pressed="true">Uji Vektor Target (c̄)</button>
+                  <button type="button" class="option-pill vs-lc-task-pill" data-lctask="relation" aria-pressed="false">Cari Bentuk Kombinasi (Hal. 19)</button>
+                </div>
               </div>
               <div class="control-row">
                 <span class="control-label">Dimensi Ruang:</span>
@@ -919,7 +930,7 @@
                 </div>
               </div>
               <div class="control-row">
-                <span class="control-label">Jumlah Vektor Pembentuk:</span>
+                <span class="control-label">Jumlah Vektor:</span>
                 <div class="pill-group" role="group" aria-label="Jumlah Vektor Kombinasi Linear">
                   <button type="button" class="option-pill vs-lc-count-pill active" data-count="2" aria-pressed="true">2 Vektor</button>
                   <button type="button" class="option-pill vs-lc-count-pill" data-count="3" aria-pressed="false">3 Vektor</button>
@@ -940,6 +951,7 @@
                   <button type="button" class="option-pill vs-si-space-pill" data-space="m22" aria-pressed="false">Ruang Matriks M₂ₓ₂</button>
                 </div>
               </div>
+              <p class="vs-panel-sub">Menentukan apakah himpunan S = { v̄₁, v̄₂, … } membangun ruang vektor (menggunakan vektor sembarang <strong>ū</strong>, sesuai slide), saling bebas linear (SPL homogen = 0̄), dan membentuk basis—lengkap dengan OBE simbolik dan determinan <code>det(MK)</code>.</p>
 
               <div id="vs-si-rn-controls" class="vec-step-stack">
                 <div class="control-row">
@@ -997,6 +1009,7 @@
               <div class="vs-panel-header">
                 <h2 class="vs-panel-title">Simulasi Uji 4 Syarat Subruang (Subspace)</h2>
               </div>
+              <p class="vs-panel-sub">Membuktikan apakah suatu subhimpunan merupakan subruang dengan memeriksa ke-4 syaratnya secara berurutan: tidak kosong (W ≠ ∅), subhimpunan, tertutup penjumlahan, dan tertutup perkalian skalar.</p>
               <div class="control-row">
                 <span class="control-label">Pilih Kasus Subhimpunan:</span>
                 <div class="pill-group" role="group" aria-label="Pilih Kasus Uji Subruang">
@@ -1030,7 +1043,7 @@
           </div>
 
           <button type="button" id="vs-btn-compute" class="submit-btn">
-            Analisis &amp; Tampilkan Langkah Ruang Vektor
+            Selesaikan Ruang Vektor
           </button>
 
           <div id="vs-error-box" class="error-box hidden" role="alert"></div>
@@ -1345,22 +1358,7 @@
           <div id="spl-error-box" class="error-box hidden" role="alert" aria-live="polite"></div>
 
           <div id="spl-result-area" class="result-area hidden" aria-live="polite">
-            <div class="spl-solution-card">
-              <span class="spl-solution-title">Hasil Akhir Sistem Persamaan Linier</span>
-              <div id="spl-solution-values" class="spl-solution-values"></div>
-            </div>
-
-            <div>
-              <h2 class="obe-section-heading">
-                Langkah Penyelesaian Operasi Baris Elementer (OBE) Berurutan:
-              </h2>
-              <div id="obe-steps-list" class="obe-steps-container"></div>
-            </div>
-
-            <div id="back-sub-section" class="back-sub-card hidden">
-              <h2 id="back-sub-title" class="back-sub-title">Tahap Substitusi Balik (Back-Substitution):</h2>
-              <div id="back-sub-steps-list" class="back-sub-steps-list"></div>
-            </div>
+            <div id="spl-result-output" class="vec-step-stack"></div>
           </div>
         </section>
 

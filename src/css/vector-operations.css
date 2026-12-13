@@ -101,46 +101,6 @@
   min-width: 64px;
 }
 
-/* Quick Notation Parser Bar */
-.vec-quick-parse-row {
-  display: flex;
-  gap: 0.45rem;
-  align-items: center;
-}
-
-.vec-quick-input {
-  flex: 1;
-  min-width: 0;
-  height: 36px;
-  padding: 0.35rem 0.65rem;
-  font-family: var(--font-mono);
-  font-size: 0.84rem;
-  font-weight: 600;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  color: var(--text-main);
-}
-
-.vec-quick-btn {
-  font: inherit;
-  font-size: 0.78rem;
-  font-weight: 700;
-  height: 36px;
-  padding: 0 0.8rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--primary-border);
-  background: var(--primary-soft);
-  color: var(--primary-deep);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.15s ease;
-}
-
-.vec-quick-btn:hover {
-  background: #dbeafe;
-}
-
 /* Mode Kesamaan Vektor (p = q) */
 .vec-eq-rows-wrap {
   display: flex;
@@ -463,14 +423,12 @@
 }
 
 .vec-formula-highlight {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
+  display: inline-block;
+  line-height: 1.5;
   background: var(--emerald-soft);
   border: 1px solid var(--emerald-border);
   color: var(--emerald-deep);
-  padding: 0.45rem 0.85rem;
+  padding: 0.4rem 0.8rem;
   border-radius: var(--radius-sm);
 }
 

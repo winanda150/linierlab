@@ -377,7 +377,8 @@
                     const curPos = calcInput.selectionStart;
                     calcInput.value = sanitized;
                     if (curPos !== null) {
-                        const removedBefore = origVal.slice(0, curPos).length - origVal.slice(0, curPos).replace(/[^0-9+\-*/xX^%×✕·÷:−–—().,\s]/g, "").length;
+                        const removedBefore =
+                            origVal.slice(0, curPos).length - origVal.slice(0, curPos).replace(/[^0-9+\-*/xX^%×✕·÷:−–—().,\s]/g, "").length;
                         const newPos = Math.max(0, Math.min(curPos - removedBefore, sanitized.length));
                         calcInput.setSelectionRange(newPos, newPos);
                     }

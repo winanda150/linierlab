@@ -825,7 +825,15 @@
                     g.fromTo(
                         blocks,
                         { opacity: 0, y: 10 },
-                        { opacity: 1, y: 0, duration: 0.34, stagger: 0.06, ease: "power2.out", overwrite: "auto", clearProps: "transform,opacity" }
+                        {
+                            opacity: 1,
+                            y: 0,
+                            duration: 0.34,
+                            stagger: 0.06,
+                            ease: "power2.out",
+                            overwrite: "auto",
+                            clearProps: "transform,opacity"
+                        }
                     );
                 }
             }
@@ -836,7 +844,16 @@
                     g.fromTo(
                         solCard,
                         { opacity: 0, scale: 0.97, y: 12 },
-                        { opacity: 1, scale: 1, y: 0, duration: 0.42, delay: 0.08, ease: "back.out(1.4)", overwrite: "auto", clearProps: "transform,opacity" }
+                        {
+                            opacity: 1,
+                            scale: 1,
+                            y: 0,
+                            duration: 0.42,
+                            delay: 0.08,
+                            ease: "back.out(1.4)",
+                            overwrite: "auto",
+                            clearProps: "transform,opacity"
+                        }
                     );
                 }
             }

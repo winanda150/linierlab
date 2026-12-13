@@ -141,16 +141,17 @@
      */
     function parseVectorNotation(rawText, targetDim = null) {
         if (typeof rawText !== "string") return null;
-        const cleaned = rawText
-            .trim()
-            .replace(/[−–—]/g, "-")
-            .replace(/\s+/g, " ");
+        const cleaned = rawText.trim().replace(/[−–—]/g, "-").replace(/\s+/g, " ");
         if (!cleaned) return null;
 
         // 1. Format basis i, j, k (misal: "3i - 2j + 7k", "i - 6j", "-2i + 6j")
         if (/[ijk]/i.test(cleaned)) {
             const compact = cleaned.replace(/\s+/g, "");
-            if (!/^[+-]?(?:(?:\d+(?:[.,]\d+)?(?:\/\d+(?:[.,]\d+)?)?)?[ijk])(?:[+-](?:\d+(?:[.,]\d+)?(?:\/\d+(?:[.,]\d+)?)?)?[ijk])*$/i.test(compact)) {
+            if (
+                !/^[+-]?(?:(?:\d+(?:[.,]\d+)?(?:\/\d+(?:[.,]\d+)?)?)?[ijk])(?:[+-](?:\d+(?:[.,]\d+)?(?:\/\d+(?:[.,]\d+)?)?)?[ijk])*$/i.test(
+                    compact
+                )
+            ) {
                 return null;
             }
             const coeffs = { i: "0", j: "0", k: "0" };
@@ -192,15 +193,15 @@
     function parseLinearVarExpr(rawExpr) {
         const { Frac, toFracSafe } = Core;
         if (typeof rawExpr !== "string") return null;
-        const compact = rawExpr
-            .trim()
-            .replace(/[−–—]/g, "-")
-            .replace(/,/g, ".")
-            .replace(/\s+/g, "");
+        const compact = rawExpr.trim().replace(/[−–—]/g, "-").replace(/,/g, ".").replace(/\s+/g, "");
         if (!compact) return null;
 
         // Pastikan hanya angka, tanda +-*/., dan huruf variabel tunggal
-        if (!/^[+-]?(?:(?:\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?)?[a-zA-Z]?)(?:[+-](?:\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?)?[a-zA-Z]?)*$/.test(compact)) {
+        if (
+            !/^[+-]?(?:(?:\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?)?[a-zA-Z]?)(?:[+-](?:\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?)?[a-zA-Z]?)*$/.test(
+                compact
+            )
+        ) {
             return null;
         }
 

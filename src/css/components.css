@@ -289,6 +289,319 @@
   background: rgba(255, 255, 255, 0.55);
 }
 
+/* =========================================================
+   NAVIGASI & PILAR ALUR AKADEMIS BERSAMA
+   (1. Diketahui -> 2. Ditanya -> 3. Penyelesaian -> 4. Kesimpulan)
+   ========================================================= */
+
+/* Garis atas (overbar) vektor agar presisi & simetris di semua font */
+.vec-bar {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+  padding-top: 0.14em;
+}
+
+.vec-bar::before {
+  content: "";
+  position: absolute;
+  top: 0.04em;
+  left: 0.04em;
+  right: 0.04em;
+  height: 1.45px;
+  background: currentColor;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.vec-bar--low::before {
+  top: 0.22em;
+}
+
+/* Sistem Persamaan Linear (SPL) sejajar per kolom variabel */
+.spl-aligned-wrap {
+  overflow-x: auto;
+  max-inline-size: 100%;
+}
+
+.spl-aligned-table {
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.spl-aligned-table td {
+  padding: 0.14rem 0;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.spl-aligned-table .spl-term-cell {
+  text-align: right;
+}
+
+.spl-aligned-table .spl-term-cell--left {
+  text-align: left;
+}
+
+.spl-aligned-table .spl-op-cell {
+  text-align: center;
+  padding-inline: 0.42rem;
+  color: var(--text-secondary);
+}
+
+.spl-aligned-table .spl-eq-cell {
+  text-align: center;
+  padding-inline: 0.5rem;
+  color: var(--text-secondary);
+}
+
+.spl-aligned-table .spl-rhs-cell {
+  text-align: left;
+}
+
+.vec-matrix-eq-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding: 0.25rem 0;
+  font-family: var(--font-mono);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.vec-matrix-eq-row .augmented-bracket-box {
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.vec-matrix-eq-row .vec-eq-op {
+  color: var(--text-secondary);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.vs-flow-stepper {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.75rem 0.95rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.vs-flow-stepper-label {
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-inline-end: 0.25rem;
+}
+
+.vs-flow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.28rem 0.72rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: default;
+  user-select: none;
+}
+
+.vs-flow-pill-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.vs-flow-pill--1 {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+.vs-flow-pill--1 .vs-flow-pill-num {
+  background: #2563eb;
+}
+
+.vs-flow-pill--2 {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #3730a3;
+}
+.vs-flow-pill--2 .vs-flow-pill-num {
+  background: #4f46e5;
+}
+
+.vs-flow-pill--3 {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+.vs-flow-pill--3 .vs-flow-pill-num {
+  background: #d97706;
+}
+
+.vs-flow-pill--4 {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+.vs-flow-pill--4 .vs-flow-pill-num {
+  background: #059669;
+}
+
+.vs-flow-arrow {
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.vs-flow-section {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-subtle);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  scroll-margin-top: 1rem;
+}
+
+.vs-flow-section--diketahui {
+  border-left-color: #2563eb;
+}
+
+.vs-flow-section--ditanya {
+  border-left-color: #4f46e5;
+}
+
+.vs-flow-section--penyelesaian {
+  border-left-color: #d97706;
+}
+
+.vs-flow-section--kesimpulan {
+  border-left-color: #059669;
+}
+
+.vs-flow-section-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.72rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.vs-flow-stage-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 9px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.vs-flow-section--diketahui .vs-flow-stage-badge {
+  background: #2563eb;
+}
+
+.vs-flow-section--ditanya .vs-flow-stage-badge {
+  background: #4f46e5;
+}
+
+.vs-flow-section--penyelesaian .vs-flow-stage-badge {
+  background: #d97706;
+}
+
+.vs-flow-section--kesimpulan .vs-flow-stage-badge {
+  background: #059669;
+}
+
+.vs-flow-section-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.vs-flow-section-title {
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+
+.vs-flow-section-sub {
+  font-size: 0.79rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.vs-subphase-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.85rem 0.95rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.vs-subphase-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.vs-subphase-tag {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.18rem 0.58rem;
+  border-radius: 9999px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.vs-subphase-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .vs-flow-section,
+  .vs-subphase-group {
+    padding: 0.8rem 0.78rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card {
     animation: none;
@@ -296,7 +609,8 @@
 
   .submit-btn,
   .option-pill,
-  .module-launch-card {
+  .module-launch-card,
+  .vs-flow-pill {
     transition: none;
   }
 }

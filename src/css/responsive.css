@@ -162,6 +162,168 @@
     align-items: flex-start;
     gap: 0.4rem;
   }
+
+  /* Sederhanakan lapisan kotak bersarang di layar mobile agar lebih lega */
+  .vs-flow-stepper {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.38rem;
+    padding: 0.55rem 0.65rem;
+  }
+
+  .vs-flow-stepper-label {
+    grid-column: 1 / -1;
+    margin-inline-end: 0;
+    margin-bottom: 0.1rem;
+  }
+
+  .vs-flow-arrow {
+    display: none;
+  }
+
+  .vs-flow-pill {
+    justify-content: center;
+    padding: 0.34rem 0.5rem;
+    font-size: 0.76rem;
+  }
+
+  .vs-flow-section {
+    background: transparent;
+    border: none;
+    border-top: 2.5px solid var(--border-color);
+    border-radius: 0;
+    padding: 0.85rem 0 0;
+    gap: 0.65rem;
+  }
+
+  .vs-flow-section--diketahui {
+    border-top-color: #2563eb;
+  }
+
+  .vs-flow-section--ditanya {
+    border-top-color: #4f46e5;
+  }
+
+  .vs-flow-section--penyelesaian {
+    border-top-color: #d97706;
+  }
+
+  .vs-flow-section--kesimpulan {
+    border-top-color: #059669;
+  }
+
+  .vs-flow-section-head {
+    padding-bottom: 0.45rem;
+    gap: 0.55rem;
+  }
+
+  .vs-flow-stage-badge {
+    inline-size: 24px;
+    block-size: 24px;
+    font-size: 0.78rem;
+    border-radius: 7px;
+  }
+
+  .vs-flow-section-title {
+    font-size: 0.95rem;
+  }
+
+  .vs-subphase-group {
+    background: transparent;
+    border: none;
+    border-left: 2.5px solid #f59e0b;
+    border-radius: 0;
+    padding: 0.1rem 0 0.1rem 0.65rem;
+    gap: 0.55rem;
+  }
+
+  .obe-steps-container {
+    gap: 0.65rem;
+  }
+
+  .obe-step-card,
+  .back-sub-step-card {
+    padding: 0.75rem 0.78rem;
+    border-radius: 10px;
+  }
+
+  .obe-step-title {
+    font-size: 0.89rem;
+  }
+
+  .obe-step-desc {
+    font-size: 0.82rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .vec-step-body,
+  .obe-matrix-wrapper-card {
+    background: transparent;
+    border: none;
+    border-top: 1px dashed var(--border-color);
+    border-radius: 0;
+    padding: 0.55rem 0 0;
+  }
+
+  .obe-transform-box {
+    padding: 0.6rem 0.72rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .obe-op-row {
+    gap: 0.45rem;
+  }
+
+  .obe-op-formula {
+    font-size: 0.82rem;
+    padding: 0.25rem 0.58rem;
+    min-height: 30px;
+  }
+
+  .obe-op-explanation {
+    font-size: 0.8rem;
+  }
+
+  .mat-plain-section,
+  .mat-detail-steps-card {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0.35rem 0;
+    box-shadow: none;
+  }
+
+  .mat-steps-grid {
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 0.45rem;
+  }
+
+  .mat-step-item {
+    padding: 0.52rem 0.62rem;
+  }
+
+  .mat-step-calc {
+    font-size: 0.81rem;
+  }
+
+  .vec-formula-line,
+  .vec-step-math-row {
+    font-size: 0.85rem;
+    gap: 0.42rem;
+  }
+
+  .vs-metrics-grid {
+    grid-template-columns: 1fr;
+    gap: 0.55rem;
+  }
+
+  .vs-verdict-card {
+    padding: 0.95rem 0.8rem;
+  }
+
+  .vs-verdict-main {
+    font-size: 1.04rem;
+  }
 }
 
 /* 6. MOBILE STANDAR (<= 480px) */
@@ -171,11 +333,11 @@
   }
 
   .app-main {
-    padding: 0.9rem 0.75rem 1.5rem;
+    padding: 0.72rem 0.55rem 1.4rem;
   }
 
   .card {
-    padding: 1.05rem 0.85rem;
+    padding: 0.9rem 0.72rem;
     border-radius: var(--radius-lg);
   }
 
@@ -219,10 +381,14 @@
     font-size: 1.05rem;
   }
 
+  .augmented-bracket-box {
+    padding: 0.35rem 0.55rem;
+  }
+
   .augmented-table td {
-    padding: 0.34rem 0.42rem;
-    min-width: 36px;
-    font-size: 0.88rem;
+    padding: 0.3rem 0.36rem;
+    min-width: 32px;
+    font-size: 0.84rem;
   }
 
   .file-preview-card {
