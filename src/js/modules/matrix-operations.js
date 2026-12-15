@@ -536,6 +536,7 @@
      */
     function initMatrixOperationsUi() {
         // State ordo default & urutan posisi matriks
+        let isCustomDim = false;
         let currentDim = 3;
         let isSwapped = false;
         let rowsA = 3,
@@ -546,6 +547,21 @@
         const resultCard = document.getElementById("mat-ops-result-card");
         const resultOutput = document.getElementById("mat-ops-result-output");
         const errorBox = document.getElementById("mat-ops-error");
+
+        const dualPanel = document.getElementById("mat-dual-panel");
+        const panelB = document.getElementById("mat-panel-b");
+        const swapWrapper = document.getElementById("mat-swap-wrapper");
+        const customDimRow = document.getElementById("mat-custom-dim-row");
+        const customBWrap = document.getElementById("mat-custom-b-wrap");
+        const customLblA = document.getElementById("mat-custom-lbl-a");
+        const customLblB = document.getElementById("mat-custom-lbl-b");
+        const selRowsA = document.getElementById("mat-rows-a");
+        const selColsA = document.getElementById("mat-cols-a");
+        const selRowsB = document.getElementById("mat-rows-b");
+        const selColsB = document.getElementById("mat-cols-b");
+        const singleScalarSection = document.getElementById("mat-single-scalar-section");
+        const singleScalarInput = document.getElementById("mat-single-scalar-k");
+        const singleScalarLabel = document.getElementById("mat-single-scalar-label");
 
         function showResult(html) {
             if (errorBox) errorBox.classList.add("hidden");
@@ -573,33 +589,72 @@
             }
         }
 
+        function syncDimSelects() {
+            if (selRowsA) selRowsA.value = String(rowsA);
+            if (selColsA) selColsA.value = String(colsA);
+            if (selRowsB) selRowsB.value = String(rowsB);
+            if (selColsB) selColsB.value = String(colsB);
+        }
+
         function refreshGridA(defaultValues = null) {
-            rowsA = currentDim;
-            colsA = currentDim;
+            if (!isCustomDim) {
+                rowsA = currentDim;
+                colsA = currentDim;
+            }
             const leftLabel = isSwapped ? "B" : "A";
             const titleA = document.getElementById("matrix-a-title");
             const subtitleA = document.getElementById("matrix-a-subtitle");
             const comboLblA = document.getElementById("mat-combo-label-a");
-            if (titleA) titleA.textContent = `Matriks ${leftLabel} (Ordo ${currentDim}×${currentDim})`;
+            if (titleA) titleA.textContent = `Matriks ${leftLabel} (Ordo ${rowsA}×${colsA})`;
             if (subtitleA) subtitleA.textContent = `Isi elemen-elemen matriks ${leftLabel}:`;
             if (comboLblA) comboLblA.textContent = leftLabel;
+            if (customLblA) customLblA.textContent = `Ordo ${leftLabel}:`;
+            if (singleScalarLabel) singleScalarLabel.textContent = `· ${leftLabel}`;
             createMatrixInputTable("matrix-a-grid", rowsA, colsA, defaultValues, leftLabel.toLowerCase());
         }
 
         function refreshGridB(defaultValues = null) {
-            rowsB = currentDim;
-            colsB = currentDim;
+            if (!isCustomDim) {
+                rowsB = currentDim;
+                colsB = currentDim;
+            }
             const rightLabel = isSwapped ? "A" : "B";
             const titleB = document.getElementById("matrix-b-title");
             const subtitleB = document.getElementById("matrix-b-subtitle");
             const comboLblB = document.getElementById("mat-combo-label-b");
-            if (titleB) titleB.textContent = `Matriks ${rightLabel} (Ordo ${currentDim}×${currentDim})`;
+            if (titleB) titleB.textContent = `Matriks ${rightLabel} (Ordo ${rowsB}×${colsB})`;
             if (subtitleB) subtitleB.textContent = `Isi elemen-elemen matriks ${rightLabel}:`;
             if (comboLblB) comboLblB.textContent = rightLabel;
+            if (customLblB) customLblB.textContent = `Ordo ${rightLabel}:`;
             createMatrixInputTable("matrix-b-grid", rowsB, colsB, defaultValues, rightLabel.toLowerCase());
         }
 
-        // Pill Ukuran Ordo (2x2, 3x3, 4x4, 5x5)
+        let currentOp = "add";
+        const scalarToggleSection = document.getElementById("mat-scalar-toggle-section");
+        const useScalarCheckbox = document.getElementById("mat-use-scalar-checkbox");
+        const comboRow = document.getElementById("mat-combo-row");
+        const comboKaInput = document.getElementById("mat-combo-ka");
+        const comboKbInput = document.getElementById("mat-combo-kb");
+        const comboSignDisplay = document.getElementById("mat-combo-sign-display");
+
+        function updateOpLayoutVisibility() {
+            const isSingleMat = currentOp === "scalar" || currentOp === "transpose";
+            if (scalarToggleSection) {
+                scalarToggleSection.classList.toggle("hidden", currentOp !== "add" && currentOp !== "sub");
+            }
+            if (singleScalarSection) {
+                singleScalarSection.classList.toggle("hidden", currentOp !== "scalar");
+            }
+            if (panelB) panelB.classList.toggle("hidden", isSingleMat);
+            if (swapWrapper) swapWrapper.classList.toggle("hidden", isSingleMat);
+            if (customBWrap) customBWrap.classList.toggle("hidden", isSingleMat);
+            if (dualPanel) dualPanel.classList.toggle("matrices-dual-panel--single", isSingleMat);
+            if (comboSignDisplay) {
+                comboSignDisplay.textContent = currentOp === "sub" ? "−" : "+";
+            }
+        }
+
+        // Pill Ukuran Ordo (2x2, 3x3, 4x4, 5x5, Kustom m×n)
         const sizePills = document.querySelectorAll(".mat-size-pill");
         sizePills.forEach((pill) => {
             pill.addEventListener("click", () => {
@@ -610,23 +665,42 @@
                 pill.classList.add("active");
                 pill.setAttribute("aria-pressed", "true");
 
-                const dim = parseInt(pill.getAttribute("data-dim"), 10) || 2;
-                currentDim = dim;
+                const rawDim = pill.getAttribute("data-dim");
+                if (rawDim === "custom") {
+                    isCustomDim = true;
+                    rowsA = parseInt(selRowsA?.value, 10) || 2;
+                    colsA = parseInt(selColsA?.value, 10) || 3;
+                    rowsB = parseInt(selRowsB?.value, 10) || 3;
+                    colsB = parseInt(selColsB?.value, 10) || 2;
+                    if (customDimRow) customDimRow.classList.remove("hidden");
+                } else {
+                    isCustomDim = false;
+                    currentDim = parseInt(rawDim, 10) || 3;
+                    if (customDimRow) customDimRow.classList.add("hidden");
+                }
                 refreshGridA();
                 refreshGridB();
+                updateOpLayoutVisibility();
 
                 if (resultCard) resultCard.classList.add("hidden");
                 if (errorBox) errorBox.classList.add("hidden");
             });
         });
 
-        let currentOp = "add";
-        const scalarToggleSection = document.getElementById("mat-scalar-toggle-section");
-        const useScalarCheckbox = document.getElementById("mat-use-scalar-checkbox");
-        const comboRow = document.getElementById("mat-combo-row");
-        const comboKaInput = document.getElementById("mat-combo-ka");
-        const comboKbInput = document.getElementById("mat-combo-kb");
-        const comboSignDisplay = document.getElementById("mat-combo-sign-display");
+        [selRowsA, selColsA, selRowsB, selColsB].forEach((sel) => {
+            if (!sel) return;
+            sel.addEventListener("change", () => {
+                if (!isCustomDim) return;
+                rowsA = parseInt(selRowsA?.value, 10) || 2;
+                colsA = parseInt(selColsA?.value, 10) || 3;
+                rowsB = parseInt(selRowsB?.value, 10) || 3;
+                colsB = parseInt(selColsB?.value, 10) || 2;
+                refreshGridA();
+                refreshGridB();
+                if (resultCard) resultCard.classList.add("hidden");
+                if (errorBox) errorBox.classList.add("hidden");
+            });
+        });
 
         // Handler Tombol Operasi
         function handleOperation(opType) {
@@ -634,20 +708,28 @@
             const rightMat = readMatrixFromInputs("matrix-b-grid", rowsB, colsB);
             const leftLabel = isSwapped ? "B" : "A";
             const rightLabel = isSwapped ? "A" : "B";
+            const isSingleMat = opType === "scalar" || opType === "transpose";
 
-            // Pengecekan jika seluruh elemen kedua matriks masih bernilai 0
+            // Pengecekan jika seluruh elemen matriks masih bernilai 0
             const isLeftAllZero = leftMat.every((row) => row.every((val) => toFracSafe(val).isZero()));
             const isRightAllZero = rightMat.every((row) => row.every((val) => toFracSafe(val).isZero()));
-            if (isLeftAllZero && isRightAllZero) {
+            if ((isSingleMat && isLeftAllZero) || (!isSingleMat && isLeftAllZero && isRightAllZero)) {
                 showError(
-                    "Seluruh elemen Matriks A dan Matriks B masih bernilai nol. Masukkan nilai elemen matriks terlebih dahulu sebelum menghitung operasi.",
+                    isSingleMat
+                        ? `Seluruh elemen Matriks ${leftLabel} masih bernilai nol. Masukkan nilai elemen matriks terlebih dahulu.`
+                        : "Seluruh elemen Matriks A dan Matriks B masih bernilai nol. Masukkan nilai elemen matriks terlebih dahulu sebelum menghitung operasi.",
                     "Matriks Belum Diisi"
                 );
                 return;
             }
 
             let res;
-            if (opType === "add" || opType === "sub") {
+            if (opType === "scalar") {
+                const rawK = singleScalarInput && singleScalarInput.value.trim() !== "" ? singleScalarInput.value.trim() : "2";
+                res = scalarMultiply(rawK, leftMat, leftLabel);
+            } else if (opType === "transpose") {
+                res = transposeMatrix(leftMat, leftLabel);
+            } else if (opType === "add" || opType === "sub") {
                 const useScalar = Boolean(useScalarCheckbox && useScalarCheckbox.checked);
                 if (useScalar) {
                     const rawKa = comboKaInput && comboKaInput.value.trim() !== "" ? comboKaInput.value.trim() : "0";
@@ -683,8 +765,158 @@
                 return;
             }
 
-            const opSign = res.op === "add" ? "+" : res.op === "sub" ? "−" : res.op === "combo" ? (res.sign === "-" ? "−" : "+") : "×";
             const { renderStepCardHtml, renderSubphaseGroupHtml, renderAcademicStructureHtml } = App.Core;
+
+            if (res.op === "scalar") {
+                const kHtml = res.scalar.toMathDisplayHtml(false);
+                const exprLabel = `${kHtml}·${escapeHtml(res.labelMat)}`;
+                const diketahuiRawHtml = `
+          <div class="mat-equation-plain" style="justify-content:flex-start;">
+            ${renderBracketMatrixHtml(res.matA, res.labelMat)}
+            <span class="mat-op-sign" style="font-size:0.9rem;color:var(--text-muted);font-weight:700;">(${res.matA.length}×${res.matA[0].length})</span>
+          </div>
+          <div class="vec-formula-line">Skalar pengali: <strong>k = ${kHtml}</strong>.</div>
+        `;
+                const ditanyaLines = [
+                    `Hitung hasil <strong>${escapeHtml(res.title)}</strong> beserta langkah perkalian skalar tiap elemennya.`
+                ];
+                const stepGridCards = [];
+                for (let r = 0; r < res.detailSteps.length; r++) {
+                    for (let c = 0; c < res.detailSteps[r].length; c++) {
+                        const step = res.detailSteps[r][c];
+                        stepGridCards.push(`
+              <div class="mat-step-item">
+                <span class="mat-step-pos">Baris ${step.r}, Kolom ${step.c}</span>
+                <span class="mat-step-calc">${step.formulaHtml}</span>
+              </div>
+            `);
+                    }
+                }
+                const step1Card = renderStepCardHtml({
+                    badge: "Langkah 1",
+                    title: "Aturan Perkalian Skalar dengan Matriks",
+                    desc: escapeHtml(res.rule)
+                });
+                const step2Card = renderStepCardHtml({
+                    badge: "Langkah 2",
+                    title: `Kalikan Setiap Elemen ${escapeHtml(res.labelMat)} dengan k = ${kHtml}`,
+                    desc: "Hitung k · aᵢⱼ pada setiap baris dan kolom:",
+                    rawBodyHtml: `
+            <div class="mat-equation-plain" style="justify-content:flex-start;margin-bottom:0.65rem;">
+              <span class="mat-label">${kHtml} ·</span>
+              ${renderBracketMatrixHtml(res.matA, "")}
+            </div>
+            <div class="mat-steps-grid">${stepGridCards.join("")}</div>
+          `
+                });
+                const penyelesaianHtml = renderSubphaseGroupHtml(
+                    "Langkah Elemen",
+                    `Perhitungan Perkalian Skalar (${exprLabel})`,
+                    `<div class="obe-steps-container">${step1Card}${step2Card}</div>`
+                );
+                const verdictMatrixHtml = `
+          <div class="mat-plain-section">
+            <h4 class="mat-detail-title">Matriks Hasil Akhir ${escapeHtml(res.title)} (Ordo ${escapeHtml(res.order)})</h4>
+            <div class="mat-equation-plain">
+              ${renderBracketMatrixHtml(res.result, `${res.scalar.toString()}·${res.labelMat}`)}
+            </div>
+          </div>
+        `;
+                showResult(
+                    renderAcademicStructureHtml({
+                        idPrefix: "mat",
+                        diketahuiTitle: "Matriks & Skalar yang Diketahui",
+                        diketahuiRawHtml,
+                        ditanyaTitle: "Operasi Matriks yang Dihitung",
+                        ditanyaLines,
+                        penyelesaianHtml,
+                        kesimpulanTitle: `Kesimpulan ${escapeHtml(res.title)}`,
+                        kesimpulanLines: [
+                            `Jadi, hasil perkalian skalar <strong>${exprLabel}</strong> adalah matriks berordo <strong>${escapeHtml(res.order)}</strong> sebagai berikut:`
+                        ],
+                        verdictHtml: verdictMatrixHtml
+                    })
+                );
+                return;
+            }
+
+            if (res.op === "transpose") {
+                const origRows = res.matA.length;
+                const origCols = res.matA[0].length;
+                const exprLabel = `${escapeHtml(res.labelMat)}ᵀ`;
+                const diketahuiRawHtml = `
+          <div class="mat-equation-plain" style="justify-content:flex-start;">
+            ${renderBracketMatrixHtml(res.matA, res.labelMat)}
+            <span class="mat-op-sign" style="font-size:0.9rem;color:var(--text-muted);font-weight:700;">(${origRows}×${origCols})</span>
+          </div>
+        `;
+                const rowMapCards = res.matA
+                    .map((rowArr, rIdx) => {
+                        const rowStr = rowArr.map((v) => v.toMathDisplayHtml(false)).join(", ");
+                        return `
+              <div class="mat-step-item">
+                <span class="mat-step-pos">Baris ${rIdx + 1} ${escapeHtml(res.labelMat)} → Kolom ${rIdx + 1} ${exprLabel}</span>
+                <span class="mat-step-calc">[ ${rowStr} ]</span>
+              </div>
+            `;
+                    })
+                    .join("");
+                const step1Card = renderStepCardHtml({
+                    badge: "Langkah 1",
+                    title: `Tukar Baris Menjadi Kolom (${origRows}×${origCols} → ${escapeHtml(res.order)})`,
+                    desc: escapeHtml(res.rule),
+                    rawBodyHtml: `<div class="mat-steps-grid">${rowMapCards}</div>`
+                });
+                const blocks = [step1Card];
+                if (origRows === origCols) {
+                    blocks.push(
+                        renderStepCardHtml({
+                            badge: "Langkah 2",
+                            title: "Pemeriksaan Matriks Simetris (Aᵀ = A)",
+                            desc: "Untuk matriks bujursangkar, periksa apakah matriks transpose sama dengan matriks asalnya:",
+                            bodyLines: [
+                                res.isSymmetric
+                                    ? `Semua elemen ${exprLabel} sama persis dengan ${escapeHtml(res.labelMat)} (${exprLabel} = ${escapeHtml(res.labelMat)}) → <strong>Matriks Simetris</strong>.`
+                                    : `Terdapat elemen yang berbeda antara ${exprLabel} dan ${escapeHtml(res.labelMat)} (${exprLabel} ≠ ${escapeHtml(res.labelMat)}) → <strong>Bukan Matriks Simetris</strong>.`
+                            ]
+                        })
+                    );
+                }
+                const penyelesaianHtml = renderSubphaseGroupHtml(
+                    "Tahap Transpose",
+                    `Penentuan Transpose Matriks (${exprLabel})`,
+                    `<div class="obe-steps-container">${blocks.join("")}</div>`
+                );
+                const verdictMatrixHtml = `
+          <div class="mat-plain-section">
+            <h4 class="mat-detail-title">Matriks Hasil Akhir ${exprLabel} (Ordo ${escapeHtml(res.order)})</h4>
+            <div class="mat-equation-plain">
+              ${renderBracketMatrixHtml(res.result, `${res.labelMat}ᵀ`)}
+            </div>
+          </div>
+        `;
+                const kesimpulanLines = [
+                    `Jadi, matriks transpose <strong>${exprLabel}</strong> berordo <strong>${escapeHtml(res.order)}</strong>${
+                        origRows === origCols ? (res.isSymmetric ? " dan bersifat <strong>simetris</strong> (Aᵀ = A)" : " (tidak simetris)") : ""
+                    }:`
+                ];
+                showResult(
+                    renderAcademicStructureHtml({
+                        idPrefix: "mat",
+                        diketahuiTitle: "Matriks yang Diketahui",
+                        diketahuiRawHtml,
+                        ditanyaTitle: "Operasi Matriks yang Dihitung",
+                        ditanyaLines: [`Tentukan matriks transpose <strong>${exprLabel}</strong>.`],
+                        penyelesaianHtml,
+                        kesimpulanTitle: `Kesimpulan Transpose Matriks (${exprLabel})`,
+                        kesimpulanLines,
+                        verdictHtml: verdictMatrixHtml
+                    })
+                );
+                return;
+            }
+
+            const opSign = res.op === "add" ? "+" : res.op === "sub" ? "−" : res.op === "combo" ? (res.sign === "-" ? "−" : "+") : "×";
 
             const dispMatA = res.op === "combo" && res.origA ? res.origA : res.matA;
             const dispMatB = res.op === "combo" && res.origB ? res.origB : res.matB;
@@ -841,13 +1073,7 @@
                 pill.setAttribute("aria-pressed", "true");
                 currentOp = pill.getAttribute("data-op") || "add";
 
-                // Opsi pengali hanya tampil pada Penjumlahan & Pengurangan
-                if (scalarToggleSection) {
-                    scalarToggleSection.classList.toggle("hidden", currentOp !== "add" && currentOp !== "sub");
-                }
-                if (comboSignDisplay) {
-                    comboSignDisplay.textContent = currentOp === "sub" ? "−" : "+";
-                }
+                updateOpLayoutVisibility();
 
                 // Sembunyikan hasil perhitungan lama ketika opsi operasi diubah
                 if (resultCard) resultCard.classList.add("hidden");
@@ -873,6 +1099,15 @@
                 const rawLeft = readRawMatrixFromInputs("matrix-a-grid", rowsA, colsA);
                 const rawRight = readRawMatrixFromInputs("matrix-b-grid", rowsB, colsB);
                 isSwapped = !isSwapped;
+                if (isCustomDim) {
+                    const tmpR = rowsA;
+                    const tmpC = colsA;
+                    rowsA = rowsB;
+                    colsA = colsB;
+                    rowsB = tmpR;
+                    colsB = tmpC;
+                    syncDimSelects();
+                }
                 if (comboKaInput && comboKbInput) {
                     const tmpK = comboKaInput.value;
                     comboKaInput.value = comboKbInput.value;
@@ -895,6 +1130,7 @@
         // Render awal default (Ordo 3x3, semua elemen bernilai 0)
         refreshGridA();
         refreshGridB();
+        updateOpLayoutVisibility();
     }
 
     // Ekspor ke global App

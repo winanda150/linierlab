@@ -939,15 +939,39 @@
     }
 
     /**
-     * Mode 4: Basis Ruang Kolom, Basis Ruang Baris, Rank, Basis Ruang Solusi & Nulitas
+     * Mode 4: Basis Subruang
+     * - task = "col_row_rank" (Hal. 33-35): Basis Ruang Kolom, Basis Ruang Baris (OBE A^T), & Rank
+     * - task = "null_space" (Hal. 36-37): Basis Ruang Solusi & Nulitas dari SPL homogen Ax = 0
      */
-    function analyzeMatrixSubspaces(rawMatrix) {
-        const { toFracSafe } = App.Core;
+    function analyzeMatrixSubspaces(rawMatrix, task = "all") {
+        const { Frac, toFracSafe } = App.Core;
         const m = rawMatrix.length;
         const n = rawMatrix[0].length;
         const matA = rawMatrix.map((row) => row.map(toFracSafe));
 
-        // 1. OBE pada A untuk Ruang Kolom, Rank, & Ruang Solusi (Null Space)
+        if (task === "null_space") {
+            const augZero = matA.map((row) => [...row, new Frac(0, 1)]);
+            const rrefHom = computeRREF(augZero, n, {
+                initialTitle: `Matriks Augmented SPL Homogen [ A | 0̄ ] (${m}×${n})`,
+                initialDesc: "Susun SPL homogen ke dalam matriks augmented lalu lakukan OBE hingga bentuk eselon baris tereduksi:"
+            });
+            const nullRes = extractNullSpaceBasis(rrefHom.rref, rrefHom.pivotCols, n);
+            const nullity = n - rrefHom.rank;
+
+            return {
+                task,
+                m,
+                n,
+                matA,
+                augZero,
+                rrefA: rrefHom,
+                nullSpaceBasis: nullRes.basis,
+                freeCols: nullRes.freeCols,
+                nullity
+            };
+        }
+
+        // 1. OBE pada A untuk Ruang Kolom & Rank
         const rrefA = computeRREF(matA, n, {
             initialTitle: `Matriks Asal A (${m}×${n})`,
             initialDesc: `Lakukan OBE pada matriks A hingga bentuk eselon baris tereduksi untuk menentukan kolom satu utama (pivot):`
@@ -977,12 +1001,29 @@
             }
         }
 
-        // 3. Basis Ruang Solusi (Null Space) & Nulitas
-        const nullRes = extractNullSpaceBasis(rrefA.rref, rrefA.pivotCols, n);
         const rank = rrefA.rank;
+        if (task === "col_row_rank") {
+            return {
+                task,
+                m,
+                n,
+                matA,
+                matAT,
+                rrefA,
+                rrefAT,
+                colSpaceBasis,
+                rowSpaceBasisFromOriginal,
+                rowSpaceBasisFromRref,
+                rank
+            };
+        }
+
+        // 3. Fallback lengkap ("all") untuk kompatibilitas API eksternal
+        const nullRes = extractNullSpaceBasis(rrefA.rref, rrefA.pivotCols, n);
         const nullity = n - rank;
 
         return {
+            task,
             m,
             n,
             matA,
@@ -1130,7 +1171,7 @@
                 ditanyaLines: [`Periksa apakah himpunan D merupakan <strong>subruang</strong> dari ruang vektor M<sub>2×2</sub>.`],
                 kesimpulanLines: [
                     sumFails
-                        ? `Walaupun Syarat 1, 2, dan 4 terpenuhi, pada Syarat 3 didapat <strong>det(A + B) = ${detSum.toMathDisplayHtml()} ≠ 0</strong> sehingga <strong>A + B ∉ D</strong>.`
+                        ? `Syarat 1 dan 2 terpenuhi, namun pada Syarat 3 didapat <strong>det(A + B) = ${detSum.toMathDisplayHtml()} ≠ 0</strong> sehingga <strong>A + B ∉ D</strong> (pemeriksaan dihentikan di Syarat 3).`
                         : `Secara umum untuk a ≠ ±b, didapat det(A + B) = a² − b² ≠ 0 sehingga <strong>A + B ∉ D</strong> (Syarat 3 gagal).`,
                     `Jadi, <span class="vec-formula-highlight">D BUKAN merupakan subruang dari M₂ₓ₂</span> karena tidak tertutup terhadap operasi penjumlahan.`
                 ],
@@ -1321,8 +1362,8 @@
             ditanyaLines: [`Periksa apakah himpunan W merupakan <strong>subruang</strong> dari R³.`],
             kesimpulanLines: [
                 isAllZeroCoef
-                    ? `Persamaan 0 = ${d.toMathDisplayHtml()} tidak memiliki solusi sehingga W = ∅ (gagal sejak Syarat 1).`
-                    : `Vektor nol 0̄ = (0, 0, 0) tidak berada di W (0 ≠ ${d.toMathDisplayHtml()}), serta himpunan tidak tertutup terhadap penjumlahan maupun perkalian skalar.`,
+                    ? `Persamaan 0 = ${d.toMathDisplayHtml()} tidak memiliki solusi sehingga W = ∅ (gagal pada Syarat 1, pemeriksaan dihentikan).`
+                    : `Vektor nol 0̄ = (0, 0, 0) tidak berada di W (0 ≠ ${d.toMathDisplayHtml()}), sehingga Syarat 1 gagal dan pemeriksaan dihentikan.`,
                 `Jadi, <span class="vec-formula-highlight">W BUKAN merupakan subruang dari R³</span>.`
             ],
             checks: [
@@ -1578,6 +1619,7 @@
             siSpace: "rn", // rn | m22
             siDim: 3,
             siCount: 3,
+            sbTask: "col_row_rank", // col_row_rank | null_space
             sbRows: 3,
             sbCols: 4,
             subCase: "mat_zero_diag"
@@ -1607,6 +1649,7 @@
         const siSpacePills = Array.from(section.querySelectorAll(".vs-si-space-pill"));
         const siDimPills = Array.from(section.querySelectorAll(".vs-si-dim-pill"));
         const siCountPills = Array.from(section.querySelectorAll(".vs-si-count-pill"));
+        const sbTaskPills = Array.from(section.querySelectorAll(".vs-sb-task-pill"));
         const sbRowPills = Array.from(section.querySelectorAll(".vs-sb-row-pill"));
         const sbColPills = Array.from(section.querySelectorAll(".vs-sb-col-pill"));
         const subCasePills = Array.from(section.querySelectorAll(".vs-sub-case-pill"));
@@ -1852,7 +1895,20 @@
             host.innerHTML = formatVectorOverbarsHtml(html);
         }
 
+        function updateSubspaceBasisMeta() {
+            const titleEl = document.getElementById("vs-sb-panel-title");
+            const hintEl = document.getElementById("vs-sb-input-hint");
+            if (state.sbTask === "null_space") {
+                if (titleEl) titleEl.textContent = "Basis Ruang Solusi & Nulitas (SPL Homogen Ax = 0)";
+                if (hintEl) hintEl.textContent = "Isi matriks koefisien SPL homogen Ax = 0 (ruas kanan otomatis = 0):";
+            } else {
+                if (titleEl) titleEl.textContent = "Basis Ruang Kolom, Ruang Baris & Rank";
+                if (hintEl) hintEl.textContent = "Isi elemen matriks A (untuk mencari Basis Ruang Kolom, Basis Ruang Baris, dan Rank):";
+            }
+        }
+
         function renderSubspaceBasisInputs(customMat = null) {
+            updateSubspaceBasisMeta();
             const host = document.getElementById("vs-sb-matrix-host");
             if (!host) return;
             const m = state.sbRows;
@@ -1878,7 +1934,7 @@
 
             let html = `<div class="vs-matrix-grid">`;
             for (let r = 0; r < m; r++) {
-                html += `<div class="vs-matrix-row"><span class="vs-matrix-row-lbl">B${r + 1}</span>`;
+                html += `<div class="vs-matrix-row"><span class="vs-matrix-row-lbl">${state.sbTask === "null_space" ? `P${r + 1}` : `B${r + 1}`}</span>`;
                 for (let c = 0; c < n; c++) {
                     html += `<input type="text" id="vs-sb-cell-${r}-${c}" name="vs_sb_cell_${r}_${c}" class="vs-num-input vs-matrix-cell" data-r="${r}" data-c="${c}" value="${escapeHtml(mat[r][c])}" aria-label="Matriks baris ${r + 1} kolom ${c + 1}" autocomplete="off" spellcheck="false">`;
                 }
@@ -2181,13 +2237,9 @@
                 const homRelExpr = formatLinearExprFromCoeffs(res.intScalars, vLabels);
                 const isolatedVecLabel = vLabels[res.isolatedIdx];
                 const isolatedExpr = formatLinearExprFromCoeffs(res.isolatedCoeffs, vLabels);
-                const intAssignments = res.intScalars.map((s, i) => `k<sub>${i + 1}</sub> = <strong>${s.toMathDisplayHtml()}</strong>`);
-                const scalarPills = res.intScalars
-                    .map((s, i) => `<span class="vs-verdict-pill">k<sub>${i + 1}</sub> = ${s.toMathDisplayHtml()}</span>`)
-                    .join("");
 
                 kesimpulanLines = [
-                    `Dari hasil OBE diperoleh solusi tak nol (${intAssignments.join(", ")}, sehingga ${homRelExpr} = 0̄).`,
+                    `Dari hasil OBE terdapat variabel bebas (SPL homogen memiliki solusi tak hingga banyak / non-trivial), sehingga diperoleh hubungan ${homRelExpr} = 0̄.`,
                     `Jadi, bentuk kombinasi linearnya adalah: <span class="vec-formula-highlight">${isolatedVecLabel} = ${isolatedExpr}</span>.`
                 ];
 
@@ -2196,7 +2248,8 @@
             <span class="vs-verdict-kicker">Bentuk Kombinasi Linear (R<sup>${n}</sup>)</span>
             <div class="vs-verdict-main">${isolatedVecLabel} = ${isolatedExpr}</div>
             <div class="vs-verdict-pills">
-              ${scalarPills}
+              <span class="vs-verdict-pill">${homRelExpr} = 0̄</span>
+              <span class="vs-verdict-pill">Rank = ${res.rrefRes.rank} (Solusi Non-Trivial)</span>
             </div>
           </div>
         `;
@@ -2385,7 +2438,7 @@
         }
 
         function runSpanIndep(taskMode = "basis") {
-            const { Frac } = App.Core;
+            const { Frac, toFracSafe } = App.Core;
             const host = document.getElementById("vs-si-inputs-host");
             const check = readValidatedInputs(host);
             if (!check.ok) {
@@ -2401,20 +2454,21 @@
                 vecs.push(check.values.slice(vi * n, (vi + 1) * n));
             }
 
-            const res = analyzeSpanAndIndependence(vecs, { isMatrix2x2: isM22 });
+            const res = taskMode === "indep" ? null : analyzeSpanAndIndependence(vecs, { isMatrix2x2: isM22 });
+            const vectors = res ? res.vectors : vecs.map((vec) => vec.map(toFracSafe));
             const spaceLabel = isM22 ? "M₂ₓ₂" : `R<sup>${n}</sup>`;
             const setLabel = isM22 ? "M" : "S";
             const kLabels = Array.from({ length: k }, (_, i) => `k<sub>${i + 1}</sub>`);
-            const coeffMat = Array.from({ length: n }, (_, r) => res.vectors.map((v) => v[r]));
+            const coeffMat = Array.from({ length: n }, (_, r) => vectors.map((v) => v[r]));
 
             const diketahuiItems = isM22
                 ? [
                       `Ruang vektor: <strong>M<sub>2×2</sub></strong> (matriks berordo 2×2).`,
-                      `Himpunan matriks: ${setLabel} = { ${res.vectors.map((v, i) => renderSmallMatrix2x2Html(v, `M<sub>${i + 1}</sub>`)).join(" , ")} }`
+                      `Himpunan matriks: ${setLabel} = { ${vectors.map((v, i) => renderSmallMatrix2x2Html(v, `M<sub>${i + 1}</sub>`)).join(" , ")} }`
                   ]
                 : [
                       `Ruang vektor: <strong>R<sup>${n}</sup></strong>`,
-                      ...res.vectors.map((v, i) => `Vektor v̄<sub>${i + 1}</sub> = <strong>${renderRowVectorHtml(v)}</strong>`)
+                      ...vectors.map((v, i) => `Vektor v̄<sub>${i + 1}</sub> = <strong>${renderRowVectorHtml(v)}</strong>`)
                   ];
 
             // Helper menyusun Tahap 1 untuk kombinasi linear terhadap vektor/matriks sembarang (Membangun & Basis)
@@ -2547,6 +2601,7 @@
                     initialDesc: "Susun matriks koefisien SPL homogen dengan ruas kanan nol:"
                 });
 
+                const isIndependent = homRref.rank === k;
                 const setupStepsHtml = isM22
                     ? [
                           renderStepCardHtml({
@@ -2554,7 +2609,7 @@
                               title: "Tulis Persamaan Homogen di M₂ₓ₂",
                               desc: "Susun kombinasi linear matriks sama dengan matriks nol O:",
                               bodyLines: [
-                                  `${res.vectors.map((v, i) => `k<sub>${i + 1}</sub>${renderSmallMatrix2x2Html(v)}`).join(" + ")} = ${renderSmallMatrix2x2Html([0, 0, 0, 0])}`
+                                  `${vectors.map((v, i) => `k<sub>${i + 1}</sub>${renderSmallMatrix2x2Html(v)}`).join(" + ")} = ${renderSmallMatrix2x2Html([0, 0, 0, 0])}`
                               ]
                           }),
                           renderStepCardHtml({
@@ -2580,7 +2635,7 @@
                               title: "Tulis Persamaan Homogen",
                               desc: `Tulis k₁v̄₁ + … + k<sub>${k}</sub>v̄<sub>${k}</sub> = 0̄:`,
                               bodyLines: [
-                                  `${res.vectors.map((v, i) => `k<sub>${i + 1}</sub>${renderColumnVectorHtml(v)}`).join(" + ")} = ${zeroColHtml}`
+                                  `${vectors.map((v, i) => `k<sub>${i + 1}</sub>${renderColumnVectorHtml(v)}`).join(" + ")} = ${zeroColHtml}`
                               ]
                           }),
                           renderStepCardHtml({
@@ -2602,7 +2657,7 @@
                       ].join("");
 
                 const trivialAssignText = kLabels.map((kl) => `${kl} = 0`).join(", ");
-                const kesimpulanLines = res.isIndependent
+                const kesimpulanLines = isIndependent
                     ? [
                           `Dengan demikian, dari hasil OBE diperoleh solusi tunggal (trivial), yaitu <strong>${trivialAssignText}</strong>.`,
                           `Jadi, <span class="vec-formula-highlight">himpunan ${setLabel} saling bebas linear di ${spaceLabel}</span>.`
@@ -2613,11 +2668,11 @@
                       ];
 
                 const verdictHtml = `
-          <div class="vs-verdict-card ${res.isIndependent ? "vs-verdict-card--success" : "vs-verdict-card--danger"}">
+          <div class="vs-verdict-card ${isIndependent ? "vs-verdict-card--success" : "vs-verdict-card--danger"}">
             <span class="vs-verdict-kicker">Hasil Uji Bebas Linear (${spaceLabel})</span>
-            <div class="vs-verdict-main">Himpunan ${setLabel} ${res.isIndependent ? "Saling Bebas Linear" : "Bergantung Linear"}</div>
+            <div class="vs-verdict-main">Himpunan ${setLabel} ${isIndependent ? "Saling Bebas Linear" : "Bergantung Linear"}</div>
             <div class="vs-verdict-pills">
-              <span class="vs-verdict-pill">${res.isIndependent ? "Solusi Tunggal (Trivial)" : "Solusi Tak Hingga Banyak"}</span>
+              <span class="vs-verdict-pill">${isIndependent ? "Solusi Tunggal (Trivial)" : "Solusi Tak Hingga Banyak"}</span>
               <span class="vs-verdict-pill">Rank = ${homRref.rank} dari ${k} Variabel</span>
             </div>
           </div>
@@ -2779,7 +2834,8 @@
                 rawMat.push(check.values.slice(r * n, (r + 1) * n));
             }
 
-            const res = analyzeMatrixSubspaces(rawMat);
+            const task = state.sbTask === "null_space" ? "null_space" : "col_row_rank";
+            const res = analyzeMatrixSubspaces(rawMat, task);
 
             const renderBasisCollection = (vecList, emptyMsg) => {
                 if (!vecList || vecList.length === 0) {
@@ -2791,6 +2847,97 @@
                 return `<div class="vs-basis-set"><span class="vs-brace">{</span>${items}<span class="vs-brace">}</span></div>`;
             };
 
+            if (task === "null_space") {
+                const varNames = n <= 4 ? ["p", "q", "r", "s"].slice(0, n) : Array.from({ length: n }, (_, i) => `x<sub>${i + 1}</sub>`);
+                const varPlainNames = n <= 4 ? ["p", "q", "r", "s"].slice(0, n) : Array.from({ length: n }, (_, i) => `x${i + 1}`);
+                const nullBasisHtml = renderBasisCollection(
+                    res.nullSpaceBasis.map((b) => b.vector),
+                    "Hanya solusi trivial x̄ = 0̄ (nulitas = 0)."
+                );
+
+                let parametricHtml = "";
+                if (res.nullity === 0) {
+                    parametricHtml = `(${varPlainNames.join(", ")})ᵀ = 0̄ (solusi tunggal trivial)`;
+                } else {
+                    const terms = res.nullSpaceBasis
+                        .map((item, idx) => `t<sub>${idx + 1}</sub>·${renderRowVectorHtml(item.vector)}ᵀ`)
+                        .join(" + ");
+                    parametricHtml = `(${varPlainNames.join(", ")})ᵀ = ${terms}`;
+                }
+
+                const homSplHtml = renderAlignedSplHtml(res.matA, varNames, Array(m).fill("0"));
+                const nullDeriv = buildNullSpaceDerivationSteps(res.rrefA.rref, res.rrefA.pivotCols, n, varNames, "t", 1);
+                const nullConclusionCard = renderStepCardHtml({
+                    badge: `Langkah ${nullDeriv.nextStepNum}`,
+                    title: "Tarik Basis Ruang Solusi & Nulitas",
+                    desc: "Ambil vektor-vektor pengali parameter sebagai basis ruang solusi SPL homogen Ax = 0:",
+                    bodyLines: [
+                        `Basis Ruang Solusi = ${nullBasisHtml}`,
+                        `Dimensi dari basis ruang solusi (= jumlah variabel bebas) dinamakan <span class="vec-formula-highlight">Nulitas = ${res.nullity}</span>.`
+                    ]
+                });
+
+                const sbVerdictHtml = `
+          <div class="vs-verdict-card vs-verdict-card--success">
+            <span class="vs-verdict-kicker">Hasil Basis Ruang Solusi SPL Homogen (${m}×${n})</span>
+            <div class="vs-verdict-main">Nulitas = ${res.nullity}</div>
+            <div class="vs-verdict-pills">
+              <span class="vs-verdict-pill">${res.nullity === 0 ? "Solusi Tunggal Trivial" : `${res.nullity} Vektor Basis Ruang Solusi`}</span>
+              <span class="vs-verdict-pill">Variabel Bebas: ${res.freeCols.length ? res.freeCols.map((c) => varNames[c]).join(", ") : "Tidak ada"}</span>
+            </div>
+          </div>
+        `;
+
+                const sbMetricsHtml = `
+          <div class="vs-metrics-grid">
+            <div class="vs-metric-card vs-metric-card--emerald">
+              <span class="vs-metric-label">Basis Ruang Solusi / Null Space (Nulitas = ${res.nullity})</span>
+              <div class="vs-metric-val">${nullBasisHtml}</div>
+              <span class="vs-metric-sub">Bentuk solusi parametrik: <code>${parametricHtml}</code></span>
+            </div>
+          </div>
+        `;
+
+                resultOutput.innerHTML = renderAcademicStructureHtml({
+                    diketahuiTitle: `SPL Homogen (${m} Persamaan, ${n} Variabel)`,
+                    diketahuiRawHtml: `
+                      <div class="vec-formula-line">Diberikan SPL homogen dengan variabel (${varNames.join(", ")}):</div>
+                      ${homSplHtml}
+                      <div class="vec-formula-line">SPL ditulis dalam bentuk matriks augmented [ A | 0̄ ]:${renderMatrixTableHtml(res.augZero, { dividerAfterCol: n - 1 })}</div>
+                    `,
+                    ditanyaTitle: "Basis Ruang Solusi & Nulitas yang Dicari",
+                    ditanyaLines: [
+                        `a. Tentukan <strong>Basis Ruang Solusi</strong> dari SPL homogen di atas.`,
+                        `b. Tentukan nilai <strong>Nulitas</strong> (dimensi dari basis ruang solusi).`
+                    ],
+                    penyelesaianHtml: [
+                        renderSubphaseGroupHtml(
+                            "Tahap 1",
+                            "Operasi Baris Elementer (OBE) pada Matriks Augmented [ A | 0̄ ]",
+                            `<div class="obe-steps-container">${renderObeStepsHtml(res.rrefA.steps, {
+                                dividerAfterCol: n - 1,
+                                highlightFinalPivots: res.rrefA.pivotPositions
+                            })}</div>`
+                        ),
+                        renderSubphaseGroupHtml(
+                            "Tahap 2",
+                            "Penarikan Basis Ruang Solusi & Nulitas",
+                            `<div class="obe-steps-container">${nullDeriv.cards.join("")}${nullConclusionCard}</div>`
+                        )
+                    ].join(""),
+                    kesimpulanTitle: `Kesimpulan Basis Ruang Solusi & Nulitas`,
+                    kesimpulanLines: [
+                        `Jadi, dari hasil OBE pada SPL homogen tersebut diperoleh:`,
+                        `• <strong>Basis Ruang Solusi</strong> = ${nullBasisHtml}`,
+                        `• Dimensi basis ruang solusi adalah <span class="vec-formula-highlight">Nulitas = ${res.nullity}</span>.`
+                    ],
+                    verdictHtml: sbVerdictHtml,
+                    extraSummaryHtml: sbMetricsHtml
+                });
+                return;
+            }
+
+            // Mode col_row_rank (Hal. 33-35): Basis Ruang Kolom, Basis Ruang Baris (OBE A^T), & Rank
             const colBasisHtml = renderBasisCollection(
                 res.colSpaceBasis.map((b) => b.vector),
                 "Hanya vektor nol {0̄} (dimensi 0)."
@@ -2799,91 +2946,52 @@
                 res.rowSpaceBasisFromOriginal.map((b) => b.vector),
                 "Hanya vektor nol {0̄} (dimensi 0)."
             );
-            const nullBasisHtml = renderBasisCollection(
-                res.nullSpaceBasis.map((b) => b.vector),
-                "Hanya solusi trivial x̄ = 0̄ (nulitas = 0)."
-            );
-
-            // Persamaan parametrik ruang solusi (gunakan t1, t2, ... agar tidak bentrok dengan nama variabel)
-            const varNames = n <= 4 ? ["p", "q", "r", "s"].slice(0, n) : Array.from({ length: n }, (_, i) => `x<sub>${i + 1}</sub>`);
-            const varPlainNames = n <= 4 ? ["p", "q", "r", "s"].slice(0, n) : Array.from({ length: n }, (_, i) => `x${i + 1}`);
-            let parametricHtml = "";
-            if (res.nullity === 0) {
-                parametricHtml = `(${varPlainNames.join(", ")})ᵀ = 0̄ (solusi tunggal trivial)`;
-            } else {
-                const terms = res.nullSpaceBasis
-                    .map((item, idx) => `t<sub>${idx + 1}</sub>·${renderRowVectorHtml(item.vector)}ᵀ`)
-                    .join(" + ");
-                parametricHtml = `(${varPlainNames.join(", ")})ᵀ = ${terms}`;
-            }
 
             const pivotColLabels = res.rrefA.pivotCols.map((c) => `Kolom ${c + 1}`).join(", ") || "Tidak ada";
             const pivotRowLabels = res.rrefAT.pivotCols.map((c) => `Baris ${c + 1}`).join(", ") || "Tidak ada";
 
-            // Langkah penentuan basis ruang kolom & rank secara bertahap
             const colBasisDerivationCard = renderStepCardHtml({
                 badge: "Penarikan Basis Kolom",
-                title: "Ambil Kolom Asal A yang Bersesuaian dengan Kolom Pivot RREF(A)",
-                desc: "Perhatikan posisi 1 utama (disorot hijau) pada matriks RREF(A) di atas, lalu ambil kolom pada matriks asal A di posisi yang sama:",
+                title: "Ambil Kolom Asal A yang Bersesuaian dengan Kolom Satu Utama Hasil OBE",
+                desc: "Perhatikan kolom-kolom pada matriks hasil OBE yang memiliki satu utama (disorot hijau), lalu ambil kolom yang bersesuaian pada matriks asal A:",
                 bodyLines: [
-                    `Kolom yang memiliki 1 utama pada RREF(A): <strong>${pivotColLabels}</strong> (total ${res.rank} kolom).`,
+                    `Kolom yang memiliki satu utama pada hasil OBE: <strong>${pivotColLabels}</strong>.`,
                     res.colSpaceBasis.length > 0
-                        ? `Ambil kolom tersebut dari matriks asal A → ${res.colSpaceBasis
+                        ? `Basis ruang kolom matriks A → ${res.colSpaceBasis
                               .map((b) => `Kolom ${b.colIndex + 1} = ${renderColumnVectorHtml(b.vector)}`)
                               .join(" , ")}`
-                        : `Karena tidak ada pivot, basis ruang kolom hanya {0̄}.`,
-                    `Dimensi ruang kolom = jumlah vektor basis = <span class="vec-formula-highlight">Rank(A) = ${res.rank}</span>.`
+                        : `Karena tidak ada satu utama, basis ruang kolom hanya {0̄}.`
                 ]
             });
 
-            // Langkah penentuan basis ruang baris secara bertahap
             const rowBasisDerivationCard = renderStepCardHtml({
-                badge: "Penarikan Basis Baris",
-                title: "Ambil Baris Asal A yang Bersesuaian dengan Kolom Pivot RREF(Aᵀ)",
-                desc: "Kolom ber-1 utama pada hasil OBE matriks Aᵀ menunjukkan indeks baris pada matriks asal A yang saling bebas linear:",
+                badge: "Penarikan Basis Baris & Rank",
+                title: "Ambil Baris Asal A yang Bersesuaian dengan Kolom Satu Utama OBE(Aᵀ)",
+                desc: "Kolom-kolom pada hasil OBE(Aᵀ) yang memiliki satu utama bersesuaian dengan baris matriks asal A:",
                 bodyLines: [
-                    `Kolom yang memiliki 1 utama pada RREF(Aᵀ): <strong>${res.rrefAT.pivotCols.map((c) => `Kolom ${c + 1}`).join(", ") || "Tidak ada"}</strong>.`,
+                    `Kolom yang memiliki satu utama pada hasil OBE(Aᵀ): <strong>${res.rrefAT.pivotCols.map((c) => `Kolom ${c + 1}`).join(", ") || "Tidak ada"}</strong>.`,
                     res.rowSpaceBasisFromOriginal.length > 0
-                        ? `Bersesuaian dengan baris matriks asal A → ${res.rowSpaceBasisFromOriginal
+                        ? `Basis ruang baris matriks A → ${res.rowSpaceBasisFromOriginal
                               .map((b) => `Baris ${b.rowIndex + 1} = ${renderColumnVectorHtml(b.vector)}`)
                               .join(" , ")}`
                         : `Basis ruang baris hanya {0̄}.`,
-                    `Dimensi ruang baris = dimensi ruang kolom = <span class="vec-formula-highlight">Rank(A) = ${res.rank}</span>.`
+                    `Dimensi basis ruang baris = dimensi basis ruang kolom dinamakan <span class="vec-formula-highlight">Rank(A) = ${res.rank}</span>.`
                 ]
             });
-
-            // Langkah penentuan basis ruang solusi (null space) & nulitas secara bertahap
-            const nullDeriv = buildNullSpaceDerivationSteps(res.rrefA.rref, res.rrefA.pivotCols, n, varNames, "t", 1);
-            const nullConclusionCard = renderStepCardHtml({
-                badge: `Langkah ${nullDeriv.nextStepNum}`,
-                title: "Tarik Basis Ruang Solusi, Nulitas & Verifikasi Teorema Rank–Nulitas",
-                desc: "Ambil vektor-vektor pengali parameter sebagai basis ruang solusi SPL homogen Ax = 0:",
-                bodyLines: [
-                    `Basis Ruang Solusi = ${nullBasisHtml}`,
-                    `Banyaknya vektor basis (= jumlah variabel bebas) adalah <span class="vec-formula-highlight">Nulitas(A) = ${res.nullity}</span>.`,
-                    `Verifikasi Teorema Rank–Nulitas: Rank(A) + Nulitas(A) = ${res.rank} + ${res.nullity} = <strong>${n}</strong> (sama dengan jumlah kolom/variabel).`
-                ]
-            });
-
-            const homSplHtml = renderAlignedSplHtml(res.matA, varNames, Array(m).fill("0"));
 
             const sbVerdictHtml = `
         <div class="vs-verdict-card vs-verdict-card--success">
-          <span class="vs-verdict-kicker">Analisis Basis Subruang Fundamental Matriks A (${m}×${n})</span>
-          <div class="vs-verdict-main">Rank(A) = ${res.rank} &nbsp;•&nbsp; Nulitas(A) = ${res.nullity}</div>
+          <span class="vs-verdict-kicker">Hasil Basis Ruang Kolom, Ruang Baris &amp; Rank Matriks A (${m}×${n})</span>
+          <div class="vs-verdict-main">Rank(A) = ${res.rank}</div>
           <div class="vs-verdict-pills">
-            <span class="vs-verdict-pill">Kolom Pivot A: ${pivotColLabels}</span>
+            <span class="vs-verdict-pill">Kolom Satu Utama A: ${pivotColLabels}</span>
             <span class="vs-verdict-pill">Baris Basis A: ${pivotRowLabels}</span>
-            <span class="vs-verdict-pill">Rank + Nulitas = ${res.rank} + ${res.nullity} = ${n}</span>
+            <span class="vs-verdict-pill">dim(Ruang Baris) = dim(Ruang Kolom) = ${res.rank}</span>
           </div>
         </div>
       `;
 
             const sbMetricsHtml = `
-        <div class="vs-rank-theorem-bar">
-          Teorema Rank–Nulitas: dim(Ruang Baris) = dim(Ruang Kolom) = Rank(A) = ${res.rank} &nbsp;|&nbsp; Rank(A) + Nulitas(A) = ${res.rank} + ${res.nullity} = ${n} (jumlah kolom)
-        </div>
-
         <div class="vs-metrics-grid">
           <div class="vs-metric-card vs-metric-card--highlight">
             <span class="vs-metric-label">Basis Ruang Kolom (dim = ${res.rank})</span>
@@ -2894,58 +3002,44 @@
           <div class="vs-metric-card vs-metric-card--highlight">
             <span class="vs-metric-label">Basis Ruang Baris (dim = ${res.rank})</span>
             <div class="vs-metric-val">${rowBasisOrigHtml}</div>
-            <span class="vs-metric-sub">Diperoleh dari OBE pada Aᵀ lalu mengambil baris asal A yang bersesuaian (${pivotRowLabels}).</span>
-          </div>
-
-          <div class="vs-metric-card vs-metric-card--emerald">
-            <span class="vs-metric-label">Basis Ruang Solusi / Null Space (Nulitas = ${res.nullity})</span>
-            <div class="vs-metric-val">${nullBasisHtml}</div>
-            <span class="vs-metric-sub">Bentuk parametrik SPL homogen Ax = 0: <code>${parametricHtml}</code></span>
+            <span class="vs-metric-sub">Diperoleh dengan mentransposkan A menjadi Aᵀ, melakukan OBE pada Aᵀ, lalu mengambil baris asal A yang bersesuaian (${pivotRowLabels}).</span>
           </div>
         </div>
       `;
 
             resultOutput.innerHTML = renderAcademicStructureHtml({
-                diketahuiTitle: `Matriks A (${m}×${n}) & SPL Homogen Terkait`,
+                diketahuiTitle: `Matriks A (${m}×${n})`,
                 diketahuiRawHtml: `
                   <div class="vec-formula-line">Diberikan matriks A berukuran <strong>${m} × ${n}</strong>:${renderMatrixTableHtml(res.matA)}</div>
-                  <div class="vec-formula-line">SPL homogen Ax = 0 dengan variabel (${varNames.join(", ")}) adalah:</div>
-                  ${homSplHtml}
                 `,
-                ditanyaTitle: "Basis Subruang, Rank & Nulitas yang Dicari",
+                ditanyaTitle: "Basis Ruang Kolom, Basis Ruang Baris & Rank",
                 ditanyaLines: [
-                    `a. Tentukan <strong>Basis Ruang Kolom</strong> dan nilai <strong>Rank(A)</strong>.`,
+                    `a. Tentukan <strong>Basis Ruang Kolom</strong> matriks A.`,
                     `b. Tentukan <strong>Basis Ruang Baris</strong> matriks A (melalui OBE pada Aᵀ).`,
-                    `c. Tentukan <strong>Basis Ruang Solusi (Null Space)</strong> dan nilai <strong>Nulitas(A)</strong>.`,
-                    `d. Verifikasi <strong>Teorema Rank–Nulitas</strong> (Rank + Nulitas = ${n}).`
+                    `c. Tentukan nilai <strong>Rank</strong> matriks A.`
                 ],
                 penyelesaianHtml: [
                     renderSubphaseGroupHtml(
                         "Bagian A",
-                        "Langkah OBE pada Matriks A & Penentuan Basis Ruang Kolom (Rank)",
+                        "Langkah OBE pada Matriks A & Penentuan Basis Ruang Kolom",
                         `<div class="obe-steps-container">${renderObeStepsHtml(res.rrefA.steps, {
                             highlightFinalPivots: res.rrefA.pivotPositions
                         })}${colBasisDerivationCard}</div>`
                     ),
                     renderSubphaseGroupHtml(
                         "Bagian B",
-                        "Langkah OBE pada Transpose Aᵀ & Penentuan Basis Ruang Baris",
+                        "Langkah OBE pada Transpose Aᵀ, Penentuan Basis Ruang Baris & Rank",
                         `<div class="obe-steps-container">${renderObeStepsHtml(res.rrefAT.steps, {
                             highlightFinalPivots: res.rrefAT.pivotPositions
                         })}${rowBasisDerivationCard}</div>`
-                    ),
-                    renderSubphaseGroupHtml(
-                        "Bagian C",
-                        "Langkah Penentuan Basis Ruang Solusi (Null Space) & Nulitas",
-                        `<div class="obe-steps-container">${nullDeriv.cards.join("")}${nullConclusionCard}</div>`
                     )
                 ].join(""),
-                kesimpulanTitle: `Kesimpulan Basis Subruang Matriks A (${m}×${n})`,
+                kesimpulanTitle: `Kesimpulan Basis Ruang Kolom, Ruang Baris & Rank (${m}×${n})`,
                 kesimpulanLines: [
                     `Jadi, untuk matriks A berukuran ${m} × ${n} tersebut diperoleh:`,
-                    `• <strong>Rank(A) = ${res.rank}</strong> (dimensi ruang kolom = dimensi ruang baris = ${res.rank}).`,
-                    `• <strong>Nulitas(A) = ${res.nullity}</strong> (dimensi ruang solusi Ax = 0).`,
-                    `• <strong>Teorema Rank–Nulitas:</strong> Rank(A) + Nulitas(A) = ${res.rank} + ${res.nullity} = <span class="vec-formula-highlight">${n}</span> (terbukti sama dengan jumlah kolom/variabel).`
+                    `• <strong>Basis Ruang Kolom</strong> = ${colBasisHtml}`,
+                    `• <strong>Basis Ruang Baris</strong> = ${rowBasisOrigHtml}`,
+                    `• Dimensi basis ruang baris = ruang kolom, sehingga <span class="vec-formula-highlight">Rank(A) = ${res.rank}</span>.`
                 ],
                 verdictHtml: sbVerdictHtml,
                 extraSummaryHtml: sbMetricsHtml
@@ -2981,7 +3075,14 @@
 
             const res = evaluateSubspaceCase(state.subCase, params);
 
-            const cardsHtml = res.checks
+            // Uji secara berurutan 1 -> 4; berhenti di syarat pertama yang gagal
+            const activeChecks = [];
+            for (const chk of res.checks) {
+                activeChecks.push(chk);
+                if (!chk.passed) break;
+            }
+
+            const cardsHtml = activeChecks
                 .map(
                     (chk) => `
           <div class="vs-check-item ${chk.passed ? "vs-check-item--pass" : "vs-check-item--fail"}">
@@ -2996,7 +3097,7 @@
                 )
                 .join("");
 
-            const orderedStepsHtml = res.checks
+            const orderedStepsHtml = activeChecks
                 .map((chk, idx) =>
                     renderStepCardHtml({
                         badge: `Langkah ${idx + 1}`,
@@ -3206,8 +3307,10 @@
                 computeActiveMode();
             } else if (presetId === "rank_3x4") {
                 setMode("subspace_basis");
+                state.sbTask = "col_row_rank";
                 state.sbRows = 3;
                 state.sbCols = 4;
+                updateActivePills(sbTaskPills, "sbtask", "col_row_rank");
                 updateActivePills(sbRowPills, "rows", 3);
                 updateActivePills(sbColPills, "cols", 4);
                 renderSubspaceBasisInputs([
@@ -3218,8 +3321,10 @@
                 computeActiveMode();
             } else if (presetId === "nullity_4x4") {
                 setMode("subspace_basis");
+                state.sbTask = "null_space";
                 state.sbRows = 4;
                 state.sbCols = 4;
+                updateActivePills(sbTaskPills, "sbtask", "null_space");
                 updateActivePills(sbRowPills, "rows", 4);
                 updateActivePills(sbColPills, "cols", 4);
                 renderSubspaceBasisInputs([
@@ -3310,6 +3415,23 @@
                 state.siCount = Number(btn.dataset.count);
                 updateActivePills(siCountPills, "count", state.siCount);
                 renderSpanIndepInputs();
+            });
+        });
+
+        sbTaskPills.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                state.sbTask = btn.dataset.sbtask === "null_space" ? "null_space" : "col_row_rank";
+                updateActivePills(sbTaskPills, "sbtask", state.sbTask);
+                if (state.sbTask === "null_space" && state.sbRows === 3 && state.sbCols === 4) {
+                    state.sbRows = 4;
+                    updateActivePills(sbRowPills, "rows", 4);
+                } else if (state.sbTask === "col_row_rank" && state.sbRows === 4 && state.sbCols === 4) {
+                    state.sbRows = 3;
+                    updateActivePills(sbRowPills, "rows", 3);
+                }
+                hideError();
+                if (resultArea) resultArea.classList.add("hidden");
+                renderSubspaceBasisInputs();
             });
         });
 

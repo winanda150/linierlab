@@ -174,7 +174,12 @@
             }
 
             const pVal = mat[row][col];
-            if (!pVal.isOne() && ((pVal.n === -1 && pVal.d === 1) || rowDividesCleanly(mat[row], pVal))) {
+            const hasLowerNonZero = mat.slice(row + 1).some((rArr) => !rArr[col].isZero());
+            if (
+                !pVal.isOne() &&
+                (method !== "gauss" || hasLowerNonZero) &&
+                ((pVal.n === -1 && pVal.d === 1) || rowDividesCleanly(mat[row], pVal))
+            ) {
                 normalizeSplPivotRow(row, col);
             }
 
@@ -184,14 +189,15 @@
             row++;
         }
 
-        // Pastikan seluruh baris pivot bernilai 1 utama sebelum substitusi balik / eliminasi atas
-        for (let i = 0; i < pivotPositions.length; i++) {
-            const [pRow, pCol] = pivotPositions[i];
-            if (!mat[pRow][pCol].isOne()) {
-                normalizeSplPivotRow(pRow, pCol);
-            }
-        }
+        // Pada Gauss-Jordan, pastikan seluruh pivot bernilai 1 utama lalu eliminasi ke atas menjadi RREF.
+        // Pada Eliminasi Gauss, OBE cukup berhenti di bentuk eselon baris (segitiga atas) lalu langsung substitusi balik.
         if (method !== "gauss") {
+            for (let i = 0; i < pivotPositions.length; i++) {
+                const [pRow, pCol] = pivotPositions[i];
+                if (!mat[pRow][pCol].isOne()) {
+                    normalizeSplPivotRow(pRow, pCol);
+                }
+            }
             for (let i = pivotPositions.length - 1; i >= 0; i--) {
                 const [pRow, pCol] = pivotPositions[i];
                 eliminateSplRowRange(pRow, pCol, 0, pRow, true);

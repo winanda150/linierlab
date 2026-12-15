@@ -185,7 +185,6 @@
             return `${su.toMathDisplayHtml()} ${opSign} ${svDisplay}`;
         });
 
-        const magResult = computeMagnitude(result);
         const spaceTag = u.length === 2 ? "R²" : "R³";
         const steps = [];
 
@@ -233,17 +232,10 @@
         });
 
         steps.push({
-            badge: "Notasi & Panjang",
-            title: "Representasi Vektor Hasil & Panjangnya",
+            badge: "Notasi Vektor",
+            title: "Representasi 3 Notasi Vektor Hasil",
             desc: `Vektor hasil r = ${exprTitle} dapat ditulis dalam 3 notasi penulisan yang setara:`,
-            bodyHtml: `
-        ${renderThreeNotationsHtml(result, "r")}
-        <div class="vec-mag-inline-box">
-          <span>Besar / Panjang Vektor Hasil:</span>
-          <strong>|r| = ${magResult.simplified.html}</strong>
-          ${!magResult.simplified.isExactRational ? `<span class="vec-dec-hint">(≈ ${magResult.simplified.decimal.toFixed(4)})</span>` : ""}
-        </div>
-      `
+            bodyHtml: renderThreeNotationsHtml(result, "r")
         });
 
         const plotData =
@@ -276,10 +268,10 @@
         ${hasCustomScalar ? `<div class="vec-formula-line">Skalar pengali: <strong>k₁ = ${k1.toMathDisplayHtml()}</strong> dan <strong>k₂ = ${k2.toMathDisplayHtml()}</strong>.</div>` : ""}
       `,
             ditanyaLines: [
-                `Tentukan vektor hasil <strong>r = ${exprTitle}</strong> dalam bentuk kolom, baris, dan basis satuan, serta panjang vektor <strong>|r|</strong>.`
+                `Tentukan vektor hasil <strong>r = ${exprTitle}</strong> dalam bentuk vektor kolom, baris, dan basis satuan.`
             ],
             kesimpulanLines: [
-                `Jadi, hasil operasi <strong>${exprTitle}</strong> adalah <strong>${renderRowVectorHtml(result)}</strong> atau <strong>${renderBasisHtml(result)}</strong>, dengan panjang <span class="vec-formula-highlight">|r| = ${magResult.simplified.html}</span>.`
+                `Jadi, hasil operasi <strong>${exprTitle}</strong> adalah <span class="vec-formula-highlight">${renderRowVectorHtml(result)}</span> atau <strong>${renderBasisHtml(result)}</strong>.`
             ],
             summaryTitle: `Hasil ${exprTitle}`,
             summaryValueHtml: `${renderRowVectorHtml(result)} <span class="vec-summary-sub">atau ${renderBasisHtml(result)}</span>`,
@@ -379,7 +371,6 @@
             const c1Display = c1.isNegative() ? `(${c1.toMathDisplayHtml()})` : c1.toMathDisplayHtml();
             return `${c2.toMathDisplayHtml()} − ${c1Display}`;
         });
-        const mag = computeMagnitude(result);
 
         const steps = [
             {
@@ -405,17 +396,10 @@
         `
             },
             {
-                badge: "Notasi & Jarak",
-                title: "Notasi Vektor P₁P₂ & Jarak Antar Titik",
-                desc: "Hasil vektor arah beserta jarak (magnitudo) dari P₁ ke P₂:",
-                bodyHtml: `
-          ${renderThreeNotationsHtml(result, "P₁P₂")}
-          <div class="vec-mag-inline-box">
-            <span>Panjang / Jarak |P₁P₂|:</span>
-            <strong>|P₁P₂| = ${mag.simplified.html}</strong>
-            ${!mag.simplified.isExactRational ? `<span class="vec-dec-hint">(≈ ${mag.simplified.decimal.toFixed(4)})</span>` : ""}
-          </div>
-        `
+                badge: "Notasi Vektor",
+                title: "Representasi 3 Notasi Vektor P₁P₂",
+                desc: "Hasil vektor yang berarah dari titik P₁ menuju titik P₂:",
+                bodyHtml: renderThreeNotationsHtml(result, "P₁P₂")
             }
         ];
 
@@ -451,13 +435,13 @@
         </div>
       `,
             ditanyaLines: [
-                `Tentukan vektor berarah <strong>P₁P₂</strong> dari titik pangkal P₁ menuju P₂ serta jarak antara kedua titik tersebut (<strong>|P₁P₂|</strong>).`
+                `Tentukan vektor berarah <strong>P₁P₂</strong> dari titik pangkal P₁ menuju titik ujung P₂.`
             ],
             kesimpulanLines: [
-                `Jadi, vektor dari P₁ ke P₂ adalah <strong>P₁P₂ = ${renderRowVectorHtml(result)}</strong> (${renderBasisHtml(result)}) dengan jarak <span class="vec-formula-highlight">|P₁P₂| = ${mag.simplified.html}</span>.`
+                `Jadi, vektor dari P₁ ke P₂ adalah <span class="vec-formula-highlight">P₁P₂ = ${renderRowVectorHtml(result)}</span> atau <strong>${renderBasisHtml(result)}</strong>.`
             ],
             summaryTitle: "Vektor P₁P₂",
-            summaryValueHtml: `${renderRowVectorHtml(result)} <span class="vec-summary-sub">|P₁P₂| = ${mag.simplified.text}</span>`,
+            summaryValueHtml: `${renderRowVectorHtml(result)} <span class="vec-summary-sub">atau ${renderBasisHtml(result)}</span>`,
             steps,
             plotData
         };
@@ -700,7 +684,8 @@
     /**
      * Soal Cerita Perpindahan Berantai (Kurir, Pengendara Motor, Drone, Robot)
      */
-    function computeDisplacementStory(rawStart, rawStepsList) {
+    function computeDisplacementStory(rawStart, rawStepsList, options = {}) {
+        const includeMag = options.includeMag !== false;
         const { Frac, escapeHtml } = getCore();
         const startVec = toFracVector(rawStart);
         if (startVec.some((c) => c === null)) {
@@ -802,6 +787,26 @@
                 .join(" + ")
         ];
 
+        const activeVec = hasNonZeroStart ? finalPos : totalDisp;
+        const finalStepTitle = hasNonZeroStart
+            ? includeMag
+                ? "Posisi Akhir & Besar Perpindahan"
+                : "Posisi Akhir"
+            : includeMag
+              ? "Vektor Perpindahan Total & Besarnya"
+              : "Vektor Perpindahan Total";
+        const finalStepDesc = includeMag
+            ? "Ringkasan vektor hasil dalam 3 notasi serta jarak tempuh lurus (magnitudo perpindahan):"
+            : "Ringkasan vektor hasil dalam 3 notasi penulisan (kolom, baris, dan basis satuan):";
+        const magBlockHtml = includeMag
+            ? `
+          <div class="vec-mag-inline-box">
+            <span>Besar Perpindahan Total |Δr|:</span>
+            <strong>|Δr| = ${magDisp.simplified.html}</strong>
+            ${!magDisp.simplified.isExactRational ? `<span class="vec-dec-hint">(≈ ${magDisp.simplified.decimal.toFixed(4)})</span>` : ""}
+          </div>`
+            : "";
+
         const steps = [
             {
                 badge: "Model Vektor",
@@ -835,26 +840,21 @@
             ${parsedSteps.map((s) => renderColumnVectorHtml(s.stepVec, `v${s.idx}`)).join('<span class="vec-op-sign">+</span>')}
             <span class="vec-eq-sign">=</span>
             ${hasNonZeroStart ? "" : `${renderColumnVectorHtml(totalDisp, "", sumRowHtml)}<span class="vec-eq-sign">=</span>`}
-            ${renderColumnVectorHtml(hasNonZeroStart ? finalPos : totalDisp)}
+            ${renderColumnVectorHtml(activeVec)}
           </div>
         `
             },
             {
                 badge: "Hasil Akhir",
-                title: hasNonZeroStart ? "Posisi Akhir & Besar Perpindahan" : "Vektor Perpindahan Total & Besarnya",
-                desc: "Ringkasan vektor hasil dalam 3 notasi serta jarak tempuh lurus (magnitudo perpindahan):",
+                title: finalStepTitle,
+                desc: finalStepDesc,
                 bodyHtml: `
-          ${renderThreeNotationsHtml(hasNonZeroStart ? finalPos : totalDisp, hasNonZeroStart ? "P_akhir" : "R")}
-          <div class="vec-mag-inline-box">
-            <span>Besar Perpindahan Total |Δr|:</span>
-            <strong>|Δr| = ${magDisp.simplified.html}</strong>
-            ${!magDisp.simplified.isExactRational ? `<span class="vec-dec-hint">(≈ ${magDisp.simplified.decimal.toFixed(4)})</span>` : ""}
-          </div>
+          ${renderThreeNotationsHtml(activeVec, hasNonZeroStart ? "P_akhir" : "R")}
+          ${magBlockHtml}
         `
             }
         ];
 
-        const activeVec = hasNonZeroStart ? finalPos : totalDisp;
         return {
             success: true,
             diketahuiLines: [
@@ -863,14 +863,22 @@
             ],
             ditanyaLines: [
                 hasNonZeroStart
-                    ? `Tentukan <strong>posisi akhir</strong> beserta <strong>besar perpindahan total |Δr|</strong> setelah seluruh langkah perpindahan.`
-                    : `Tentukan <strong>vektor perpindahan total</strong> beserta <strong>jarak tempuh lurus |Δr|</strong>.`
+                    ? includeMag
+                        ? `Tentukan <strong>posisi akhir</strong> beserta <strong>besar perpindahan total |Δr|</strong> setelah seluruh langkah perpindahan.`
+                        : `Tentukan <strong>posisi akhir</strong> setelah seluruh langkah perpindahan.`
+                    : includeMag
+                      ? `Tentukan <strong>vektor perpindahan total</strong> beserta <strong>jarak tempuh lurus |Δr|</strong>.`
+                      : `Tentukan <strong>vektor perpindahan total</strong> menggunakan operasi vektor / matriks.`
             ],
             kesimpulanLines: [
-                `Jadi, ${hasNonZeroStart ? "posisi akhir" : "vektor perpindahan total"} adalah <strong>${renderRowVectorHtml(activeVec)}</strong> (${renderBasisHtml(activeVec)}) dengan besar perpindahan <span class="vec-formula-highlight">|Δr| = ${magDisp.simplified.html}</span>.`
+                includeMag
+                    ? `Jadi, ${hasNonZeroStart ? "posisi akhir" : "vektor perpindahan total"} adalah <strong>${renderRowVectorHtml(activeVec)}</strong> (${renderBasisHtml(activeVec)}) dengan besar perpindahan <span class="vec-formula-highlight">|Δr| = ${magDisp.simplified.html}</span>.`
+                    : `Jadi, ${hasNonZeroStart ? "posisi akhir" : "vektor perpindahan total"} adalah <span class="vec-formula-highlight">${renderRowVectorHtml(activeVec)}</span> atau <strong>${renderBasisHtml(activeVec)}</strong>.`
             ],
             summaryTitle: hasNonZeroStart ? "Posisi Akhir" : "Vektor Perpindahan Total",
-            summaryValueHtml: `${renderRowVectorHtml(activeVec)} <span class="vec-summary-sub">|Δr| = ${magDisp.simplified.text}</span>`,
+            summaryValueHtml: includeMag
+                ? `${renderRowVectorHtml(activeVec)} <span class="vec-summary-sub">|Δr| = ${magDisp.simplified.text}</span>`
+                : `${renderRowVectorHtml(activeVec)} <span class="vec-summary-sub">atau ${renderBasisHtml(activeVec)}</span>`,
             steps,
             plotData: {
                 mode: "story",
@@ -1373,6 +1381,11 @@
             });
         }
 
+        const storyIncludeMagCheckbox = document.getElementById("vec-story-include-mag");
+        if (storyIncludeMagCheckbox) {
+            storyIncludeMagCheckbox.addEventListener("change", hideResults);
+        }
+
         // Tombol preset contoh cepat perhitungan vektor
         root.querySelectorAll(".vec-preset-btn").forEach((btn) => {
             btn.addEventListener("click", () => {
@@ -1407,8 +1420,9 @@
                     const tInp = document.getElementById("vec-eq-target");
                     if (tInp) tInp.value = "a + b";
                 } else if (preset === "kurir") {
-                    // Contoh perpindahan: 5 satuan timur, 3 satuan utara
+                    // Contoh perpindahan: 5 satuan timur, 3 satuan utara (vektor kolom + besar perpindahan)
                     switchMode("story");
+                    if (storyIncludeMagCheckbox) storyIncludeMagCheckbox.checked = true;
                     document.getElementById("vec-story-start-x").value = "0";
                     document.getElementById("vec-story-start-y").value = "0";
                     storyStepsState = [
@@ -1417,8 +1431,9 @@
                     ];
                     renderStoryStepsUi();
                 } else if (preset === "motor") {
-                    // Contoh perpindahan multi-arah: 8 timur, 6 utara, 3 barat, 2 selatan
+                    // Contoh perpindahan multi-arah: 8 timur, 6 utara, 3 barat, 2 selatan (hanya vektor perpindahan total)
                     switchMode("story");
+                    if (storyIncludeMagCheckbox) storyIncludeMagCheckbox.checked = false;
                     document.getElementById("vec-story-start-x").value = "0";
                     document.getElementById("vec-story-start-y").value = "0";
                     storyStepsState = [
@@ -1431,6 +1446,7 @@
                 } else if (preset === "drone") {
                     // Contoh posisi awal (2, 3), bergerak A = (5, 4)
                     switchMode("story");
+                    if (storyIncludeMagCheckbox) storyIncludeMagCheckbox.checked = true;
                     document.getElementById("vec-story-start-x").value = "2";
                     document.getElementById("vec-story-start-y").value = "3";
                     storyStepsState = [{ kind: "custom", dx: "5", dy: "4", scale: "1" }];
@@ -1438,6 +1454,7 @@
                 } else if (preset === "robot") {
                     // Contoh kelipatan perpindahan: A = (3, 4), bergerak 3 kali
                     switchMode("story");
+                    if (storyIncludeMagCheckbox) storyIncludeMagCheckbox.checked = true;
                     document.getElementById("vec-story-start-x").value = "0";
                     document.getElementById("vec-story-start-y").value = "0";
                     storyStepsState = [{ kind: "custom", dx: "3", dy: "4", scale: "3" }];
@@ -1538,7 +1555,8 @@
                 } else if (currentMode === "story") {
                     const sx = document.getElementById("vec-story-start-x")?.value || "0";
                     const sy = document.getElementById("vec-story-start-y")?.value || "0";
-                    res = computeDisplacementStory([sx, sy], storyStepsState);
+                    const includeMag = storyIncludeMagCheckbox ? storyIncludeMagCheckbox.checked : true;
+                    res = computeDisplacementStory([sx, sy], storyStepsState, { includeMag });
                 }
                 renderComputationOutput(res);
             });

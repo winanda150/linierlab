@@ -257,7 +257,7 @@
                 </div>
                 <h3 class="module-card-title">Operasi Matriks Dasar</h3>
                 <p class="module-card-desc">
-                  Penjumlahan, pengurangan, kombinasi skalar (k₁A ± k₂B), serta perkalian matriks (A×B &amp; B×A) ukuran 2×2 hingga 5×5 dengan langkah elemen per elemen.
+                  Penjumlahan, pengurangan, perkalian skalar (kA), kombinasi (k₁A ± k₂B), transpose (Aᵀ), serta perkalian matriks (A×B &amp; B×A) ukuran 2×2 hingga 5×5 maupun m×n.
                 </p>
                 <button type="button" class="module-card-btn" data-nav-target="section-matrix">
                   Buka Operasi Matriks →
@@ -498,6 +498,14 @@
                     title="Pengurangan Matriks (A − B)">
                     Pengurangan
                   </button>
+                  <button type="button" class="option-pill mat-op-pill" data-op="scalar" aria-pressed="false"
+                    title="Perkalian Skalar dengan Matriks (kA)">
+                    Perkalian Skalar (kA)
+                  </button>
+                  <button type="button" class="option-pill mat-op-pill" data-op="transpose" aria-pressed="false"
+                    title="Transpose Matriks (Aᵀ)">
+                    Transpose (Aᵀ)
+                  </button>
                   <button type="button" class="option-pill mat-op-pill" data-op="mul_ab" aria-pressed="false"
                     title="Perkalian Matriks (A × B)">
                     Perkalian (A × B)
@@ -517,6 +525,50 @@
                     aria-pressed="true">3×3</button>
                   <button type="button" class="option-pill mat-size-pill" data-dim="4" aria-pressed="false">4×4</button>
                   <button type="button" class="option-pill mat-size-pill" data-dim="5" aria-pressed="false">5×5</button>
+                  <button type="button" class="option-pill mat-size-pill" data-dim="custom" aria-pressed="false"
+                    title="Atur ordo persegi panjang m×n secara terpisah (misal 2×3 dan 3×2)">Kustom (m×n)</button>
+                </div>
+              </div>
+
+              <div id="mat-custom-dim-row" class="control-row hidden">
+                <span class="control-label">Ordo Kustom:</span>
+                <div class="mat-custom-dim-group">
+                  <label class="mat-custom-dim-item">
+                    <span id="mat-custom-lbl-a">Ordo A:</span>
+                    <select id="mat-rows-a" class="vec-story-select" aria-label="Jumlah baris Matriks A">
+                      <option value="1">1</option>
+                      <option value="2" selected>2</option>
+                      <option value="3">3</option>
+                      <option value="4">4</option>
+                      <option value="5">5</option>
+                    </select>
+                    <span>×</span>
+                    <select id="mat-cols-a" class="vec-story-select" aria-label="Jumlah kolom Matriks A">
+                      <option value="1">1</option>
+                      <option value="2">2</option>
+                      <option value="3" selected>3</option>
+                      <option value="4">4</option>
+                      <option value="5">5</option>
+                    </select>
+                  </label>
+                  <label id="mat-custom-b-wrap" class="mat-custom-dim-item">
+                    <span id="mat-custom-lbl-b">Ordo B:</span>
+                    <select id="mat-rows-b" class="vec-story-select" aria-label="Jumlah baris Matriks B">
+                      <option value="1">1</option>
+                      <option value="2">2</option>
+                      <option value="3" selected>3</option>
+                      <option value="4">4</option>
+                      <option value="5">5</option>
+                    </select>
+                    <span>×</span>
+                    <select id="mat-cols-b" class="vec-story-select" aria-label="Jumlah kolom Matriks B">
+                      <option value="1">1</option>
+                      <option value="2" selected>2</option>
+                      <option value="3">3</option>
+                      <option value="4">4</option>
+                      <option value="5">5</option>
+                    </select>
+                  </label>
                 </div>
               </div>
             </div>
@@ -537,8 +589,9 @@
               </summary>
               <div class="guide-disclosure-body">
                 <div><strong>1. Penjumlahan &amp; Pengurangan:</strong> Hanya dapat dilakukan jika ordo kedua matriks sama persis (m × n), serta mendukung kombinasi pengali skalar <code>k₁A ± k₂B</code>.</div>
-                <div><strong>2. Perkalian Matriks:</strong> Matriks A (p × q) dapat dikalikan dengan B (m × n) jika jumlah kolom A sama dengan jumlah baris B (q = m).</div>
-                <div><strong>3. Format Angka:</strong> Mendukung bilangan bulat, negatif, desimal (<code>0.5</code>), dan pecahan eksak (<code>1/2</code>, <code>-3/4</code>).</div>
+                <div><strong>2. Perkalian Skalar &amp; Transpose:</strong> <code>kA</code> mengalikan setiap elemen dengan skalar <code>k</code>; <code>Aᵀ</code> menukar baris ke-i menjadi kolom ke-i (ordo m×n menjadi n×m) sekaligus memeriksa sifat simetri jika bujursangkar.</div>
+                <div><strong>3. Perkalian Matriks:</strong> Matriks A (p × q) dapat dikalikan dengan B (m × n) jika jumlah kolom A sama dengan jumlah baris B (q = m), menghasilkan ordo (p × n).</div>
+                <div><strong>4. Format Angka:</strong> Mendukung bilangan bulat, negatif, desimal (<code>0.5</code>), dan pecahan eksak (<code>1/2</code>, <code>-3/4</code>).</div>
               </div>
             </details>
 
@@ -559,8 +612,18 @@
               </div>
             </div>
 
-            <div class="matrices-dual-panel">
-              <div class="matrix-panel-box">
+            <div id="mat-single-scalar-section" class="mat-scalar-option-bar hidden">
+              <div class="mat-combo-builder" role="group" aria-label="Skalar Pengali Matriks">
+                <label for="mat-single-scalar-k" class="control-label">Skalar Pengali (k):</label>
+                <input type="text" id="mat-single-scalar-k" class="mat-combo-input" value="2" placeholder="2"
+                  aria-label="Nilai skalar k" autocomplete="off" spellcheck="false">
+                <span id="mat-single-scalar-label" class="mat-combo-var">· A</span>
+              </div>
+              <span class="mat-scalar-hint">Mendukung bilangan bulat, negatif, desimal, dan pecahan (misal <code>1/2</code>).</span>
+            </div>
+
+            <div id="mat-dual-panel" class="matrices-dual-panel">
+              <div id="mat-panel-a" class="matrix-panel-box">
                 <div class="matrix-instruction-bar">
                   <h2 class="matrix-instruction-title" id="matrix-a-title">Matriks A (Ordo 3×3)</h2>
                   <div class="matrix-instruction-subtitle" id="matrix-a-subtitle">Isi elemen-elemen matriks A:</div>
@@ -570,7 +633,7 @@
                 </div>
               </div>
 
-              <div class="matrix-swap-wrapper">
+              <div id="mat-swap-wrapper" class="matrix-swap-wrapper">
                 <button type="button" id="mat-btn-swap" class="matrix-swap-btn"
                   title="Tukar seluruh elemen Matriks A dan Matriks B" aria-label="Tukar Matriks A dan Matriks B">
                   <svg class="matrix-swap-icon" width="18" height="18" viewBox="0 0 24 24" fill="none"
@@ -585,7 +648,7 @@
                 </button>
               </div>
 
-              <div class="matrix-panel-box">
+              <div id="mat-panel-b" class="matrix-panel-box">
                 <div class="matrix-instruction-bar">
                   <h2 class="matrix-instruction-title" id="matrix-b-title">Matriks B (Ordo 3×3)</h2>
                   <div class="matrix-instruction-subtitle" id="matrix-b-subtitle">Isi elemen-elemen matriks B:</div>
@@ -773,6 +836,14 @@
                 <input type="text" id="vec-story-start-y" class="vec-story-num-input" value="0" aria-label="Koordinat awal y0">
               </div>
 
+              <div class="mat-scalar-option-bar" style="margin-bottom:0;">
+                <label class="mat-scalar-checkbox-label" for="vec-story-include-mag">
+                  <input type="checkbox" id="vec-story-include-mag" class="mat-scalar-checkbox" checked>
+                  <span>Hitung Besar Perpindahan <code>|Δr|</code></span>
+                  <span class="mat-scalar-hint">(Matikan jika hanya mencari vektor perpindahan total)</span>
+                </label>
+              </div>
+
               <div id="vec-story-steps-list" class="vec-story-steps-list"></div>
 
               <button type="button" id="vec-story-add-step" class="vec-story-add-btn">
@@ -889,7 +960,7 @@
                 </div>
                 <div class="vs-roadmap-card">
                   <strong>6. Basis Subruang (Rank &amp; Nulitas)</strong>
-                  <span>OBE matriks A untuk Basis Ruang Kolom &amp; Rank, OBE Aᵀ untuk Basis Ruang Baris, serta parametrik Ax = 0 untuk Null Space &amp; Nulitas.</span>
+                  <span>Terpisah sesuai slide: <strong>Ruang Kolom, Baris &amp; Rank</strong> (OBE A &amp; Aᵀ, hal. 33–35) dan <strong>Ruang Solusi &amp; Nulitas</strong> (SPL homogen Ax = 0, hal. 36–37).</span>
                 </div>
                 <div class="vs-roadmap-card">
                   <strong>7. Uji Subruang &amp; 10 Aksioma</strong>
@@ -994,7 +1065,15 @@
           <div id="vs-panel-subspace-basis" class="hidden">
             <div class="vs-panel-card">
               <div class="vs-panel-header">
-                <h2 class="vs-panel-title">Basis Ruang Kolom, Ruang Baris, Ruang Solusi, Rank &amp; Nulitas</h2>
+                <h2 id="vs-sb-panel-title" class="vs-panel-title">Basis Ruang Kolom, Ruang Baris &amp; Rank</h2>
+              </div>
+              <p id="vs-sb-panel-sub" class="vs-panel-sub">Pilih <strong>Basis Ruang Kolom, Baris &amp; Rank</strong> untuk menganalisis matriks A (hal. 33–35), atau pilih <strong>Basis Ruang Solusi &amp; Nulitas</strong> untuk menyelesaikan SPL homogen Ax = 0 (hal. 36–37).</p>
+              <div class="control-row">
+                <span class="control-label">Tipe Soal:</span>
+                <div class="pill-group" role="group" aria-label="Tipe Soal Basis Subruang">
+                  <button type="button" class="option-pill vs-sb-task-pill active" data-sbtask="col_row_rank" aria-pressed="true">Basis Ruang Kolom, Baris &amp; Rank (Hal. 33–35)</button>
+                  <button type="button" class="option-pill vs-sb-task-pill" data-sbtask="null_space" aria-pressed="false">Basis Ruang Solusi &amp; Nulitas (Hal. 36–37)</button>
+                </div>
               </div>
               <div class="control-row">
                 <span class="control-label">Jumlah Baris (m):</span>
@@ -1012,7 +1091,7 @@
                   <button type="button" class="option-pill vs-sb-col-pill active" data-cols="4" aria-pressed="true">4 Kolom</button>
                 </div>
               </div>
-              <p class="vs-panel-sub">Isi elemen matriks A (atau matriks koefisien SPL homogen Ax = 0):</p>
+              <p id="vs-sb-input-hint" class="vs-panel-sub">Isi elemen matriks A (untuk mencari Basis Ruang Kolom, Basis Ruang Baris, dan Rank):</p>
               <div id="vs-sb-matrix-host" class="vs-matrix-input-scroll"></div>
             </div>
           </div>
