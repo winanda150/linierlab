@@ -237,9 +237,152 @@
         return { varName: detectedVar, coef, constant };
     }
 
+    /**
+     * Mengecek apakah seluruh elemen baris habis dibagi divisor menghasilkan bilangan bulat.
+     */
+    function rowDividesCleanly(rowArr, divisor) {
+        if (!divisor || divisor.isZero()) return false;
+        return rowArr.every((cell) => cell.div(divisor).d === 1);
+    }
+
+    /**
+     * Memilih indeks baris pivot ala ChatGPT (hindari pecahan jika bisa diselesaikan bulat):
+     * 1. Pertahankan baris saat ini jika sudah ±1 atau mampu mengeliminasi semua baris di bawahnya secara bulat.
+     * 2. Jika akan muncul pecahan (atau pivot 0), cari baris di bawah bernilai 1, lalu -1,
+     *    lalu bilangan bulat yang membagi habis seluruh entri lain pada kolom aktif.
+     * 3. Jika pivot saat ini 0 dan belum ada baris pembagi bulat, ambil baris tak nol pertama.
+     */
+    function selectSmartPivotRow(mat, startRow, col) {
+        const m = mat.length;
+        if (startRow >= m) return -1;
+
+        const cur = mat[startRow][col];
+        const isUnit = (v) => v.isOne() || (v.n === -1 && v.d === 1);
+        const dividesOthersCleanly = (pivotIdx) => {
+            const pVal = mat[pivotIdx][col];
+            if (pVal.isZero() || pVal.d !== 1) return false;
+            for (let r = startRow; r < m; r++) {
+                if (r === pivotIdx || mat[r][col].isZero()) continue;
+                if (mat[r][col].div(pVal).d !== 1) return false;
+            }
+            return true;
+        };
+
+        if (!cur.isZero() && (isUnit(cur) || dividesOthersCleanly(startRow))) {
+            return startRow;
+        }
+
+        let negOneRow = -1;
+        let cleanDivisorRow = -1;
+        let cleanDivisorAbs = Infinity;
+        let firstNonZero = -1;
+
+        for (let r = startRow + 1; r < m; r++) {
+            const val = mat[r][col];
+            if (val.isZero()) continue;
+            if (firstNonZero === -1) firstNonZero = r;
+            if (val.isOne()) return r;
+            if (val.n === -1 && val.d === 1 && negOneRow === -1) {
+                negOneRow = r;
+                continue;
+            }
+            if (dividesOthersCleanly(r)) {
+                const absVal = Math.abs(val.n);
+                if (absVal < cleanDivisorAbs) {
+                    cleanDivisorAbs = absVal;
+                    cleanDivisorRow = r;
+                }
+            }
+        }
+
+        if (negOneRow !== -1) return negOneRow;
+        if (cleanDivisorRow !== -1) return cleanDivisorRow;
+        return cur.isZero() ? firstNonZero : startRow;
+    }
+
+    /**
+     * Memformat rumus dan deskripsi normalisasi baris pivot agar bernilai 1 utama.
+     */
+    function formatPivotNormalizeOp(targetRow, pivotVal) {
+        const rowNum = targetRow + 1;
+        const recip = new Core.Frac(1, 1).div(pivotVal);
+        const recipStr = recip.toString();
+        const formula = recip.isNegative() ? `B${rowNum} · (${recipStr})` : `B${rowNum} · ${recipStr}`;
+        return {
+            formula,
+            desc: `Kalikan Baris ${rowNum} dengan ${recipStr} agar pivot menjadi 1 utama`
+        };
+    }
+
+    /**
+     * Memancarkan langkah eliminasi OBE secara adaptif (Rencana 1):
+     * - Standar (1 rumus/langkah): untuk matriks kecil/menengah, ada pecahan, atau pivot ≠ 1.
+     * - Gabung maks. 3 rumus/langkah: hanya pada matriks padat (>= 4 kolom), pivot sudah 1,
+     *   terdapat >= 3 baris target pada kolom yang sama, dan seluruh pengali bilangan bulat kecil (|k| <= 5).
+     */
+    function emitAdaptiveElimSteps(steps, pending, ctx) {
+        if (!Array.isArray(pending) || pending.length === 0) return;
+        const { targetRow, targetCol, pivotVal, totalCols, isDet = false, method = "gauss", includeFormulaField = false } = ctx;
+
+        const canGroupDense =
+            Boolean(pivotVal && pivotVal.isOne()) &&
+            totalCols >= 4 &&
+            pending.length >= 3 &&
+            pending.every((item) => item.factor && item.factor.d === 1 && Math.abs(item.factor.n) <= 5);
+
+        const pushSingle = (p) => {
+            const desc = isDet
+                ? `Nolkan entri baris ${p.r + 1} kolom ${targetCol + 1} tanpa mengubah nilai determinan:`
+                : method === "gauss"
+                  ? `Lakukan 1 operasi baris untuk mengenolkan entri baris ${p.r + 1} kolom ${targetCol + 1}:`
+                  : `Lakukan 1 operasi baris untuk mengenolkan entri Baris ${p.r + 1} kolom ${targetCol + 1}:`;
+            const stepObj = {
+                type: "eliminate_col",
+                title: `Eliminasi Baris ${p.r + 1} (Kolom ${targetCol + 1})`,
+                operations: [p.op],
+                desc,
+                mat: p.mat
+            };
+            if (p.symBlock !== undefined) stepObj.symBlock = p.symBlock;
+            if (includeFormulaField) stepObj.formula = p.op.formula;
+            steps.push(stepObj);
+        };
+
+        if (!canGroupDense) {
+            pending.forEach(pushSingle);
+            return;
+        }
+
+        for (let start = 0; start < pending.length; start += 3) {
+            const chunk = pending.slice(start, start + 3);
+            if (chunk.length === 1) {
+                pushSingle(chunk[0]);
+                continue;
+            }
+            const last = chunk[chunk.length - 1];
+            const desc = isDet
+                ? `Nolkan entri di bawah diagonal utama kolom ${targetCol + 1} tanpa mengubah nilai determinan:`
+                : `Lakukan OBE berurutan untuk mengenolkan kolom ${targetCol + 1} menggunakan Baris ${targetRow + 1}:`;
+            const stepObj = {
+                type: "eliminate_col",
+                title: isDet ? `Eliminasi di Bawah Pivot Kolom ${targetCol + 1}` : `Eliminasi Kolom ${targetCol + 1}`,
+                operations: chunk.map((p) => p.op),
+                desc,
+                mat: last.mat
+            };
+            if (last.symBlock !== undefined) stepObj.symBlock = last.symBlock;
+            if (includeFormulaField) stepObj.formula = chunk.map((p) => p.op.formula).join(" & ");
+            steps.push(stepObj);
+        }
+    }
+
     Core.factorSquareFreeInt = factorSquareFreeInt;
     Core.simplifySqrtFrac = simplifySqrtFrac;
     Core.formatMixedFracHtml = formatMixedFracHtml;
     Core.parseVectorNotation = parseVectorNotation;
     Core.parseLinearVarExpr = parseLinearVarExpr;
+    Core.rowDividesCleanly = rowDividesCleanly;
+    Core.selectSmartPivotRow = selectSmartPivotRow;
+    Core.formatPivotNormalizeOp = formatPivotNormalizeOp;
+    Core.emitAdaptiveElimSteps = emitAdaptiveElimSteps;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -807,8 +807,14 @@
                 <button type="button" class="option-pill vs-mode-pill" data-mode="lincomb" aria-pressed="false">
                   Kombinasi Linear
                 </button>
-                <button type="button" class="option-pill vs-mode-pill" data-mode="span_indep" aria-pressed="false">
-                  Membangun &amp; Basis
+                <button type="button" class="option-pill vs-mode-pill" data-mode="span" aria-pressed="false">
+                  Membangun (Span)
+                </button>
+                <button type="button" class="option-pill vs-mode-pill" data-mode="indep" aria-pressed="false">
+                  Bebas Linear
+                </button>
+                <button type="button" class="option-pill vs-mode-pill" data-mode="basis" aria-pressed="false">
+                  Basis
                 </button>
                 <button type="button" class="option-pill vs-mode-pill" data-mode="subspace_basis" aria-pressed="false">
                   Basis Subruang (Rank &amp; Nulitas)
@@ -870,15 +876,23 @@
                   <span>Uji target c̄ (k₁ū + k₂v̄ = c̄) atau cari bentuk kombinasi antar vektor (k₁ā + k₂b̄ + k₃c̄ = 0̄) lewat SPL &amp; OBE.</span>
                 </div>
                 <div class="vs-roadmap-card">
-                  <strong>3. Membangun &amp; Basis</strong>
-                  <span>Uji apakah S = { v̄₁, v̄₂, … } membangun (ū sembarang) dan bebas linear (SPL homogen = 0̄) lewat OBE simbolik &amp; det(MK).</span>
+                  <strong>3. Membangun (Span)</strong>
+                  <span>Ambil vektor sembarang ū → susun ū = k₁v̄₁ + … → OBE simbolik untuk cek konsistensi (hal. 20–22).</span>
                 </div>
                 <div class="vs-roadmap-card">
-                  <strong>4. Basis Subruang (Rank &amp; Nulitas)</strong>
+                  <strong>4. Bebas Linear</strong>
+                  <span>Susun SPL homogen k₁v̄₁ + … = 0̄ → OBE untuk cek apakah solusi tunggal atau tak hingga (hal. 23–28).</span>
+                </div>
+                <div class="vs-roadmap-card">
+                  <strong>5. Basis</strong>
+                  <span>Susun matriks koefisien MK → uji det(MK) ≠ 0 atau OBE simbolik untuk syarat membangun &amp; bebas linear (hal. 29–32).</span>
+                </div>
+                <div class="vs-roadmap-card">
+                  <strong>6. Basis Subruang (Rank &amp; Nulitas)</strong>
                   <span>OBE matriks A untuk Basis Ruang Kolom &amp; Rank, OBE Aᵀ untuk Basis Ruang Baris, serta parametrik Ax = 0 untuk Null Space &amp; Nulitas.</span>
                 </div>
                 <div class="vs-roadmap-card">
-                  <strong>5. Uji Subruang &amp; 10 Aksioma</strong>
+                  <strong>7. Uji Subruang &amp; 10 Aksioma</strong>
                   <span>Uji berurutan ke-4 syarat subruang: W ≠ ∅, W ⊆ V, tertutup penjumlahan, dan tertutup perkalian skalar.</span>
                 </div>
               </div>
@@ -941,17 +955,17 @@
             </div>
           </div>
 
-          <!-- Panel 3: Membangun, Bebas Linear & Basis -->
+          <!-- Panel 3: Membangun / Bebas Linear / Basis (Terpisah sesuai tab aktif) -->
           <div id="vs-panel-span-indep" class="hidden">
             <div class="vs-panel-card">
               <div class="vs-panel-header">
-                <h2 class="vs-panel-title">Uji Membangun (Span), Bebas Linear &amp; Basis</h2>
+                <h2 id="vs-si-panel-title" class="vs-panel-title">Uji Membangun (Span)</h2>
                 <div class="pill-group" role="group" aria-label="Jenis Ruang Vektor">
                   <button type="button" class="option-pill vs-si-space-pill active" data-space="rn" aria-pressed="true">Ruang Vektor Rⁿ</button>
                   <button type="button" class="option-pill vs-si-space-pill" data-space="m22" aria-pressed="false">Ruang Matriks M₂ₓ₂</button>
                 </div>
               </div>
-              <p class="vs-panel-sub">Menentukan apakah himpunan S = { v̄₁, v̄₂, … } membangun ruang vektor (menggunakan vektor sembarang <strong>ū</strong>, sesuai slide), saling bebas linear (SPL homogen = 0̄), dan membentuk basis—lengkap dengan OBE simbolik dan determinan <code>det(MK)</code>.</p>
+              <p id="vs-si-panel-sub" class="vs-panel-sub">Menguji apakah himpunan S = { v̄₁, v̄₂, … } membangun ruang vektor menggunakan vektor sembarang <strong>ū</strong> dan OBE simbolik (hal. 20–22).</p>
 
               <div id="vs-si-rn-controls" class="vec-step-stack">
                 <div class="control-row">

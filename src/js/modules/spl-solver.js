@@ -63,7 +63,7 @@
         if (!Array.isArray(matrixData) || matrixData.length === 0 || !Array.isArray(matrixData[0]) || matrixData[0].length < 2) {
             throw new Error("Format matriks augmented tidak valid.");
         }
-        const { Frac, renderDivisionStackedHtml, toFracSafe, formatNumberWithCommas } = App.Core;
+        const { Frac, renderDivisionStackedHtml, toFracSafe, formatNumberWithCommas, rowDividesCleanly, selectSmartPivotRow, formatPivotNormalizeOp, emitAdaptiveElimSteps } = App.Core;
         const m = matrixData.length;
         const n = matrixData[0].length - 1;
         const mat = matrixData.map((row) => row.map((v) => toFracSafe(v)));
@@ -78,16 +78,79 @@
             mat: cloneFracMatrix(mat)
         });
 
+        const normalizeSplPivotRow = (targetRow, targetCol) => {
+            const pivotVal = mat[targetRow][targetCol];
+            if (pivotVal.isOne()) return;
+            for (let c = targetCol; c <= n; c++) {
+                mat[targetRow][c] = mat[targetRow][c].div(pivotVal);
+            }
+            const { formula: opStr, desc: opDesc } = formatPivotNormalizeOp(targetRow, pivotVal);
+            steps.push({
+                type: "pivot_norm",
+                title: `Normalisasi Pivot Utama Baris ${targetRow + 1}`,
+                operations: [{ formula: opStr, desc: opDesc }],
+                formula: opStr,
+                desc: `Jadikan elemen utama (pivot) pada baris ${targetRow + 1} kolom ${targetCol + 1} menjadi 1 utama:`,
+                mat: cloneFracMatrix(mat)
+            });
+        };
+
+        const eliminateSplRowRange = (targetRow, targetCol, rowStart, rowEnd, reverseOrder = false) => {
+            const stepDir = reverseOrder ? -1 : 1;
+            const startIdx = reverseOrder ? rowEnd - 1 : rowStart;
+            const endCond = (r) => (reverseOrder ? r >= rowStart : r < rowEnd);
+            const pivotVal = mat[targetRow][targetCol];
+            const pending = [];
+            for (let r = startIdx; endCond(r); r += stepDir) {
+                if (r === targetRow || mat[r][targetCol].isZero()) continue;
+                const factor = mat[r][targetCol].div(pivotVal);
+                for (let c = targetCol; c <= n; c++) {
+                    mat[r][c] = mat[r][c].sub(factor.mul(mat[targetRow][c]));
+                }
+                let opStr = "";
+                if (factor.isOne()) {
+                    opStr = `- B${targetRow + 1}`;
+                } else if (factor.mul(new Frac(-1)).isOne()) {
+                    opStr = `+ B${targetRow + 1}`;
+                } else if (factor.isNegative()) {
+                    opStr = `+ ${factor.mul(new Frac(-1)).toString()}·B${targetRow + 1}`;
+                } else {
+                    opStr = `- ${factor.toString()}·B${targetRow + 1}`;
+                }
+                const formula = `B${r + 1} ${opStr}`;
+                pending.push({
+                    r,
+                    factor,
+                    op: {
+                        formula,
+                        desc: `Eliminasi elemen Baris ${r + 1} menggunakan (${factor.toString()}) × Baris ${targetRow + 1}`
+                    },
+                    mat: cloneFracMatrix(mat)
+                });
+            }
+            emitAdaptiveElimSteps(steps, pending, {
+                targetRow,
+                targetCol,
+                pivotVal,
+                totalCols: n + 1,
+                method,
+                includeFormulaField: true
+            });
+        };
+
+        const pivotPositions = [];
         let row = 0;
         for (let col = 0; col < n && row < m; col++) {
+            const curVal = mat[row][col];
+            const curCleanRow = !curVal.isZero() && !curVal.isOne() && ((curVal.n === -1 && curVal.d === 1) || rowDividesCleanly(mat[row], curVal));
             let pivotRow = row;
-            while (pivotRow < m && mat[pivotRow][col].isZero()) {
-                pivotRow++;
+            if (!curCleanRow) {
+                pivotRow = selectSmartPivotRow(mat, row, col);
+                if (pivotRow === -1) continue;
             }
 
-            if (pivotRow === m) continue;
-
             if (pivotRow !== row) {
+                const wasZeroPivot = mat[row][col].isZero();
                 const temp = mat[row];
                 mat[row] = mat[pivotRow];
                 mat[pivotRow] = temp;
@@ -97,99 +160,42 @@
                     operations: [
                         {
                             formula: `B${row + 1} ↔ B${pivotRow + 1}`,
-                            desc: `Tukar posisi Baris ${row + 1} dengan Baris ${pivotRow + 1} agar elemen pivot ≠ 0`
+                            desc: wasZeroPivot
+                                ? `Tukar posisi Baris ${row + 1} dengan Baris ${pivotRow + 1} karena elemen pivot bernilai 0`
+                                : `Tukar posisi Baris ${row + 1} dengan Baris ${pivotRow + 1} agar pivot lebih sederhana (menghindari pecahan)`
                         }
                     ],
                     formula: `B${row + 1} ↔ B${pivotRow + 1}`,
-                    desc: `Karena elemen pivot pada baris ${row + 1} adalah 0, tukar baris ${row + 1} dengan baris ${pivotRow + 1}:`,
+                    desc: wasZeroPivot
+                        ? `Pindahkan baris non-nol ke baris ${row + 1}:`
+                        : `Tukar baris agar eliminasi kolom ${col + 1} dapat memakai bilangan bulat:`,
                     mat: cloneFracMatrix(mat)
                 });
             }
 
-            const pivotVal = mat[row][col];
-            if (!pivotVal.isOne()) {
-                for (let c = col; c <= n; c++) {
-                    mat[row][c] = mat[row][c].div(pivotVal);
-                }
-                const opStr = pivotVal.isNegative() ? `B${row + 1} / (${pivotVal.toString()})` : `B${row + 1} / ${pivotVal.toString()}`;
-                steps.push({
-                    type: "pivot_norm",
-                    title: `Normalisasi Pivot Utama Baris ${row + 1}`,
-                    operations: [
-                        { formula: opStr, desc: `Bagi seluruh elemen Baris ${row + 1} dengan ${pivotVal.toString()} agar pivot menjadi 1` }
-                    ],
-                    formula: opStr,
-                    desc: `Jadikan elemen utama (pivot) pada baris ${row + 1} kolom ${col + 1} menjadi 1 utama:`,
-                    mat: cloneFracMatrix(mat)
-                });
+            const pVal = mat[row][col];
+            if (!pVal.isOne() && ((pVal.n === -1 && pVal.d === 1) || rowDividesCleanly(mat[row], pVal))) {
+                normalizeSplPivotRow(row, col);
             }
 
-            const colOps = [];
-            if (method === "gauss") {
-                for (let r = row + 1; r < m; r++) {
-                    const factor = mat[r][col];
-                    if (!factor.isZero()) {
-                        for (let c = col; c <= n; c++) {
-                            mat[r][c] = mat[r][c].sub(factor.mul(mat[row][c]));
-                        }
-                        let opStr = "";
-                        if (factor.isOne()) {
-                            opStr = `- B${row + 1}`;
-                        } else if (factor.mul(new Frac(-1)).isOne()) {
-                            opStr = `+ B${row + 1}`;
-                        } else if (factor.isNegative()) {
-                            opStr = `+ ${factor.mul(new Frac(-1)).toString()}·B${row + 1}`;
-                        } else {
-                            opStr = `- ${factor.toString()}·B${row + 1}`;
-                        }
-                        colOps.push({
-                            formula: `B${r + 1} ${opStr}`,
-                            desc: `Kurangkan Baris ${r + 1} dengan (${factor.toString()}) kali Baris ${row + 1}`
-                        });
-                    }
-                }
-            } else {
-                for (let r = 0; r < m; r++) {
-                    if (r !== row) {
-                        const factor = mat[r][col];
-                        if (!factor.isZero()) {
-                            for (let c = col; c <= n; c++) {
-                                mat[r][c] = mat[r][c].sub(factor.mul(mat[row][c]));
-                            }
-                            let opStr = "";
-                            if (factor.isOne()) {
-                                opStr = `- B${row + 1}`;
-                            } else if (factor.mul(new Frac(-1)).isOne()) {
-                                opStr = `+ B${row + 1}`;
-                            } else if (factor.isNegative()) {
-                                opStr = `+ ${factor.mul(new Frac(-1)).toString()}·B${row + 1}`;
-                            } else {
-                                opStr = `- ${factor.toString()}·B${row + 1}`;
-                            }
-                            colOps.push({
-                                formula: `B${r + 1} ${opStr}`,
-                                desc: `Eliminasi elemen Baris ${r + 1} menggunakan (${factor.toString()}) × Baris ${row + 1}`
-                            });
-                        }
-                    }
-                }
-            }
+            eliminateSplRowRange(row, col, row + 1, m);
 
-            if (colOps.length > 0) {
-                steps.push({
-                    type: "eliminate_col",
-                    title: `Eliminasi Kolom ${col + 1}`,
-                    operations: colOps,
-                    formula: colOps.map((op) => op.formula).join(" & "),
-                    desc:
-                        method === "gauss"
-                            ? `Lakukan operasi baris elementer untuk menghasilkan nol di bawah pivot kolom ${col + 1}:`
-                            : `Lakukan operasi baris elementer untuk menghasilkan nol pada kolom ${col + 1} di luar pivot:`,
-                    mat: cloneFracMatrix(mat)
-                });
-            }
-
+            pivotPositions.push([row, col]);
             row++;
+        }
+
+        // Pastikan seluruh baris pivot bernilai 1 utama sebelum substitusi balik / eliminasi atas
+        for (let i = 0; i < pivotPositions.length; i++) {
+            const [pRow, pCol] = pivotPositions[i];
+            if (!mat[pRow][pCol].isOne()) {
+                normalizeSplPivotRow(pRow, pCol);
+            }
+        }
+        if (method !== "gauss") {
+            for (let i = pivotPositions.length - 1; i >= 0; i--) {
+                const [pRow, pCol] = pivotPositions[i];
+                eliminateSplRowRange(pRow, pCol, 0, pRow, true);
+            }
         }
 
         let isInconsistent = false;

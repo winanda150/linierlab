@@ -439,18 +439,81 @@
             }
         ];
 
+        const { rowDividesCleanly, selectSmartPivotRow, formatPivotNormalizeOp, emitAdaptiveElimSteps } = App.Core;
         const pivotCols = [];
         const pivotPositions = [];
         let row = 0;
 
-        for (let col = 0; col < colLimit && row < m; col++) {
-            let pivotRow = row;
-            while (pivotRow < m && mat[pivotRow][col].isZero()) {
-                pivotRow++;
+        const normalizePivotRow = (targetRow, targetCol) => {
+            const pivotVal = mat[targetRow][targetCol];
+            if (pivotVal.isOne()) return;
+            for (let c = 0; c < totalCols; c++) {
+                mat[targetRow][c] = mat[targetRow][c].div(pivotVal);
             }
-            if (pivotRow === m) continue;
+            if (sym) {
+                for (let c = 0; c < m; c++) {
+                    sym[targetRow][c] = sym[targetRow][c].div(pivotVal);
+                }
+            }
+            const { formula: opStr, desc: opDesc } = formatPivotNormalizeOp(targetRow, pivotVal);
+            steps.push({
+                type: "pivot_norm",
+                title: `Normalisasi Pivot Baris ${targetRow + 1}`,
+                operations: [{ formula: opStr, desc: opDesc }],
+                desc: `Jadikan elemen pivot baris ${targetRow + 1} kolom ${targetCol + 1} bernilai 1:`,
+                mat: cloneFracMatrix(mat),
+                symBlock: sym ? cloneFracMatrix(sym) : null
+            });
+        };
+
+        const eliminateRowRange = (targetRow, targetCol, rowStart, rowEnd, reverseOrder = false) => {
+            const stepDir = reverseOrder ? -1 : 1;
+            const startIdx = reverseOrder ? rowEnd - 1 : rowStart;
+            const endCond = (r) => (reverseOrder ? r >= rowStart : r < rowEnd);
+            const pivotVal = mat[targetRow][targetCol];
+            const pending = [];
+            for (let r = startIdx; endCond(r); r += stepDir) {
+                if (r === targetRow || mat[r][targetCol].isZero()) continue;
+                const factor = mat[r][targetCol].div(pivotVal);
+                for (let c = 0; c < totalCols; c++) {
+                    mat[r][c] = mat[r][c].sub(factor.mul(mat[targetRow][c]));
+                }
+                if (sym) {
+                    for (let c = 0; c < m; c++) {
+                        sym[r][c] = sym[r][c].sub(factor.mul(sym[targetRow][c]));
+                    }
+                }
+                pending.push({
+                    r,
+                    factor,
+                    op: {
+                        formula: formatRowElimOp(r, targetRow, factor),
+                        desc: `Nolkan elemen baris ${r + 1} kolom ${targetCol + 1} menggunakan Baris ${targetRow + 1}`
+                    },
+                    mat: cloneFracMatrix(mat),
+                    symBlock: sym ? cloneFracMatrix(sym) : null
+                });
+            }
+            emitAdaptiveElimSteps(steps, pending, {
+                targetRow,
+                targetCol,
+                pivotVal,
+                totalCols
+            });
+        };
+
+        // Fase 1: Eliminasi maju ala ChatGPT (1 rumus per langkah; sederhanakan baris jika habis dibagi bulat, hindari pecahan)
+        for (let col = 0; col < colLimit && row < m; col++) {
+            const curVal = mat[row][col];
+            const curCleanRow = !curVal.isZero() && !curVal.isOne() && ((curVal.n === -1 && curVal.d === 1) || (!sym && rowDividesCleanly(mat[row], curVal)));
+            let pivotRow = row;
+            if (!curCleanRow) {
+                pivotRow = selectSmartPivotRow(mat, row, col);
+                if (pivotRow === -1) continue;
+            }
 
             if (pivotRow !== row) {
+                const wasZeroPivot = mat[row][col].isZero();
                 const tmp = mat[row];
                 mat[row] = mat[pivotRow];
                 mat[pivotRow] = tmp;
@@ -465,75 +528,41 @@
                     operations: [
                         {
                             formula: `B${row + 1} ↔ B${pivotRow + 1}`,
-                            desc: `Tukar Baris ${row + 1} dan Baris ${pivotRow + 1} agar elemen pivot ≠ 0`
+                            desc: wasZeroPivot
+                                ? `Tukar Baris ${row + 1} dan Baris ${pivotRow + 1} karena elemen pivot bernilai 0`
+                                : `Tukar Baris ${row + 1} dan Baris ${pivotRow + 1} agar pivot lebih sederhana (menghindari pecahan)`
                         }
                     ],
-                    desc: `Pindahkan baris berpivot non-nol ke baris ${row + 1}:`,
+                    desc: wasZeroPivot
+                        ? `Pindahkan baris non-nol ke baris ${row + 1}:`
+                        : `Tukar baris agar eliminasi kolom ${col + 1} dapat memakai bilangan bulat:`,
                     mat: cloneFracMatrix(mat),
                     symBlock: sym ? cloneFracMatrix(sym) : null
                 });
             }
 
-            const pivotVal = mat[row][col];
-            if (!pivotVal.isOne()) {
-                for (let c = 0; c < totalCols; c++) {
-                    mat[row][c] = mat[row][c].div(pivotVal);
-                }
-                if (sym) {
-                    for (let c = 0; c < m; c++) {
-                        sym[row][c] = sym[row][c].div(pivotVal);
-                    }
-                }
-                const opStr = pivotVal.isNegative() ? `B${row + 1} / (${pivotVal.toString()})` : `B${row + 1} / ${pivotVal.toString()}`;
-                steps.push({
-                    type: "pivot_norm",
-                    title: `Normalisasi Pivot Baris ${row + 1}`,
-                    operations: [
-                        {
-                            formula: opStr,
-                            desc: `Bagi Baris ${row + 1} dengan ${pivotVal.toString()} agar menjadi 1 utama`
-                        }
-                    ],
-                    desc: `Jadikan elemen pivot baris ${row + 1} kolom ${col + 1} bernilai 1:`,
-                    mat: cloneFracMatrix(mat),
-                    symBlock: sym ? cloneFracMatrix(sym) : null
-                });
+            const pVal = mat[row][col];
+            if (!pVal.isOne() && ((pVal.n === -1 && pVal.d === 1) || (!sym && rowDividesCleanly(mat[row], pVal)))) {
+                normalizePivotRow(row, col);
             }
 
-            const colOps = [];
-            for (let r = 0; r < m; r++) {
-                if (r === row) continue;
-                const factor = mat[r][col];
-                if (!factor.isZero()) {
-                    for (let c = 0; c < totalCols; c++) {
-                        mat[r][c] = mat[r][c].sub(factor.mul(mat[row][c]));
-                    }
-                    if (sym) {
-                        for (let c = 0; c < m; c++) {
-                            sym[r][c] = sym[r][c].sub(factor.mul(sym[row][c]));
-                        }
-                    }
-                    colOps.push({
-                        formula: formatRowElimOp(r, row, factor),
-                        desc: `Nolkan elemen baris ${r + 1} kolom ${col + 1} menggunakan Baris ${row + 1}`
-                    });
-                }
-            }
-
-            if (colOps.length > 0) {
-                steps.push({
-                    type: "eliminate_col",
-                    title: `Eliminasi Kolom ${col + 1}`,
-                    operations: colOps,
-                    desc: `Lakukan OBE untuk mengenolkan elemen lain pada kolom ${col + 1}:`,
-                    mat: cloneFracMatrix(mat),
-                    symBlock: sym ? cloneFracMatrix(sym) : null
-                });
-            }
+            eliminateRowRange(row, col, row + 1, m);
 
             pivotCols.push(col);
             pivotPositions.push([row, col]);
             row++;
+        }
+
+        // Fase 2: Normalkan seluruh pivot yang bukan 1 lalu eliminasi ke atas menjadi RREF
+        for (let i = 0; i < pivotPositions.length; i++) {
+            const [pRow, pCol] = pivotPositions[i];
+            if (!mat[pRow][pCol].isOne()) {
+                normalizePivotRow(pRow, pCol);
+            }
+        }
+        for (let i = pivotPositions.length - 1; i >= 0; i--) {
+            const [pRow, pCol] = pivotPositions[i];
+            eliminateRowRange(pRow, pCol, 0, pRow, true);
         }
 
         return {
@@ -550,7 +579,7 @@
      * Menghitung determinan eksak matriks persegi n x n menggunakan reduksi baris (OBE) beserta langkah rinci.
      */
     function computeDeterminantWithSteps(rawSquareMat) {
-        const { Frac, toFracSafe } = App.Core;
+        const { Frac, toFracSafe, selectSmartPivotRow, emitAdaptiveElimSteps } = App.Core;
         const n = rawSquareMat.length;
         const mat = rawSquareMat.map((row) => row.map((v) => toFracSafe(v)));
         let sign = 1;
@@ -566,11 +595,8 @@
         ];
 
         for (let col = 0; col < n; col++) {
-            let pivotRow = col;
-            while (pivotRow < n && mat[pivotRow][col].isZero()) {
-                pivotRow++;
-            }
-            if (pivotRow === n) {
+            const pivotRow = selectSmartPivotRow(mat, col, col);
+            if (pivotRow === -1) {
                 steps.push({
                     type: "det_zero",
                     title: `Kolom ${col + 1} Tidak Memiliki Pivot Tak Nol`,
@@ -601,28 +627,31 @@
             const pivot = mat[col][col];
             det = det.mul(pivot);
 
-            const elimOps = [];
+            const pending = [];
             for (let r = col + 1; r < n; r++) {
                 const factor = mat[r][col].div(pivot);
                 if (!factor.isZero()) {
                     for (let c = col; c < n; c++) {
                         mat[r][c] = mat[r][c].sub(factor.mul(mat[col][c]));
                     }
-                    elimOps.push({
-                        formula: formatRowElimOp(r, col, factor),
-                        desc: `Nolkan elemen (${r + 1}, ${col + 1}) menggunakan Baris ${col + 1} (determinan tetap)`
+                    pending.push({
+                        r,
+                        factor,
+                        op: {
+                            formula: formatRowElimOp(r, col, factor),
+                            desc: `Nolkan elemen (${r + 1}, ${col + 1}) menggunakan Baris ${col + 1} (determinan tetap)`
+                        },
+                        mat: cloneFracMatrix(mat)
                     });
                 }
             }
-            if (elimOps.length > 0) {
-                steps.push({
-                    type: "eliminate_col",
-                    title: `Eliminasi di Bawah Pivot Kolom ${col + 1}`,
-                    desc: `Nolkan seluruh entri di bawah diagonal utama kolom ${col + 1} tanpa mengubah nilai determinan:`,
-                    operations: elimOps,
-                    mat: cloneFracMatrix(mat)
-                });
-            }
+            emitAdaptiveElimSteps(steps, pending, {
+                targetRow: col,
+                targetCol: col,
+                pivotVal: pivot,
+                totalCols: n,
+                isDet: true
+            });
         }
 
         const diagEntries = Array.from({ length: n }, (_, i) => mat[i][i]);
@@ -2145,8 +2174,6 @@
                 })
             ].join("");
 
-            const rrefEqLines = extractRrefEquationLines(res.rrefRes.rref, k, kLabels, null, false);
-            let finalCardHtml = "";
             let verdictHtml = "";
             let kesimpulanLines = [];
 
@@ -2158,75 +2185,9 @@
                 const scalarPills = res.intScalars
                     .map((s, i) => `<span class="vs-verdict-pill">k<sub>${i + 1}</sub> = ${s.toMathDisplayHtml()}</span>`)
                     .join("");
-                const substSym = res.intScalars.map((s, i) => `(${s.toMathDisplayHtml()})${vLabels[i]}`).join(" + ");
-
-                const obeReadLines =
-                    res.rrefRes.pivotCols.length > 0
-                        ? res.rrefRes.pivotCols.map((pCol, pRow) => {
-                              const relCoeffs = res.nullRes.freeCols.map((fc) => res.rrefRes.rref[pRow][fc].mul(new Frac(-1, 1)));
-                              const relExpr = formatLinearExprFromCoeffs(
-                                  relCoeffs,
-                                  res.nullRes.freeCols.map((fc) => kLabels[fc])
-                              );
-                              const eqText = rrefEqLines[pRow] || `${kLabels[pCol]} = 0`;
-                              const arrowPart = relExpr === "0" ? "" : ` &nbsp;⇒&nbsp; <strong>${kLabels[pCol]} = ${relExpr}</strong>`;
-                              return `Baris ${pRow + 1}: <strong>${eqText}</strong>${arrowPart}`;
-                          })
-                        : ["Seluruh baris bernilai 0 = 0 (semua skalar bebas)."];
-
-                const chosenFreeAssigns = res.nullRes.freeCols.map(
-                    (fc) => `${kLabels[fc]} = <strong>${res.intScalars[fc].toMathDisplayHtml()}</strong>`
-                );
-
-                const step3aCard = renderStepCardHtml({
-                    badge: "Tahap 3A",
-                    title: "Cari Nilai Skalar dari Hasil OBE",
-                    desc: "Ubah matriks hasil OBE menjadi persamaan, lalu pilih bilangan bulat sederhana untuk variabel bebasnya:",
-                    bodyLines: [
-                        ...obeReadLines,
-                        `Pilih ${chosenFreeAssigns.join(", ")} &nbsp;⇒&nbsp; diperoleh ${intAssignments.join(", ")}.`
-                    ]
-                });
-
-                const step3bCard = renderStepCardHtml({
-                    badge: "Tahap 3B",
-                    title: "Masukkan Nilai Skalar ke Persamaan Awal",
-                    desc: `Substitusikan ${intAssignments.join(", ")} ke ${sumVecExpr} = 0̄ lalu nyatakan ${isolatedVecLabel}:`,
-                    rawBodyHtml: `
-                      <div class="vec-formula-line">Substitusi:</div>
-                      <div class="spl-aligned-wrap">
-                        <table class="spl-aligned-table" role="presentation">
-                          <tbody>
-                            <tr>
-                              <td class="spl-term-cell spl-term-cell--left">${sumVecExpr}</td>
-                              <td class="spl-eq-cell">=</td>
-                              <td class="spl-rhs-cell">0̄</td>
-                            </tr>
-                            <tr>
-                              <td class="spl-term-cell">${substSym}</td>
-                              <td class="spl-eq-cell">=</td>
-                              <td class="spl-rhs-cell">0̄</td>
-                            </tr>
-                            <tr>
-                              <td class="spl-term-cell">${homRelExpr}</td>
-                              <td class="spl-eq-cell">=</td>
-                              <td class="spl-rhs-cell">0̄</td>
-                            </tr>
-                            <tr>
-                              <td class="spl-term-cell"><strong>${isolatedVecLabel}</strong></td>
-                              <td class="spl-eq-cell">=</td>
-                              <td class="spl-rhs-cell"><strong>${isolatedExpr}</strong></td>
-                            </tr>
-                          </tbody>
-                        </table>
-                      </div>
-                    `
-                });
-
-                finalCardHtml = `${step3aCard}${step3bCard}`;
 
                 kesimpulanLines = [
-                    `Diperoleh skalar tak nol (${intAssignments.join(", ")}), sehingga vektor ${isolatedVecLabel} dapat dinyatakan sebagai kombinasi linear dari vektor lainnya.`,
+                    `Dari hasil OBE diperoleh solusi tak nol (${intAssignments.join(", ")}, sehingga ${homRelExpr} = 0̄).`,
                     `Jadi, bentuk kombinasi linearnya adalah: <span class="vec-formula-highlight">${isolatedVecLabel} = ${isolatedExpr}</span>.`
                 ];
 
@@ -2240,21 +2201,9 @@
           </div>
         `;
             } else {
-                const trivialZeroExpr = Array.from({ length: k }, (_, i) => `0·${vLabels[i]}`).join(" + ");
-                finalCardHtml = renderStepCardHtml({
-                    badge: "Tahap 3",
-                    title: "Pembacaan Hasil OBE & Nilai Skalar",
-                    desc: "Baca baris tak nol hasil OBE terakhir untuk menentukan nilai skalar:",
-                    bodyLines: [
-                        ...(rrefEqLines.length ? rrefEqLines.map((eq, idx) => `Baris ${idx + 1} hasil OBE: <strong>${eq}</strong>`) : []),
-                        `Satu-satunya nilai yang memenuhi ${sumVecExpr} = 0̄ adalah solusi trivial: <strong>${kLabels.map((kl) => `${kl} = 0`).join(", ")}</strong> (${trivialZeroExpr} = 0̄).`,
-                        `Artinya himpunan vektor <strong>saling bebas linear</strong> dan tidak ada vektor yang dapat dibentuk dari kombinasi vektor lainnya.`
-                    ]
-                });
-
                 kesimpulanLines = [
-                    `Karena hanya terdapat solusi trivial (${kLabels.map((kl) => `${kl} = 0`).join(", ")}), tidak terdapat bentuk kombinasi linear nontrivial di antara ${vLabels.join(", ")}.`,
-                    `Secara umum hanya berlaku <span class="vec-formula-highlight">${sumVecExpr}</span> dengan sifat saling bebas linear.`
+                    `Dari hasil OBE hanya diperoleh solusi tunggal (trivial), yaitu ${kLabels.map((kl) => `${kl} = 0`).join(", ")}, sehingga himpunan vektor saling bebas linear.`,
+                    `Jadi, tidak terdapat bentuk kombinasi linear nontrivial di antara ${vLabels.join(", ")}.`
                 ];
 
                 verdictHtml = `
@@ -2288,11 +2237,6 @@
                             dividerAfterCol: k - 1,
                             highlightFinalPivots: res.rrefRes.pivotPositions
                         })}</div>`
-                    ),
-                    renderSubphaseGroupHtml(
-                        "Tahap 3",
-                        "Pembacaan Hasil OBE & Substitusi",
-                        `<div class="obe-steps-container">${finalCardHtml}</div>`
                     )
                 ].join(""),
                 kesimpulanTitle: "Kesimpulan Bentuk Kombinasi Linear",
@@ -2355,8 +2299,6 @@
                 })
             ].join("");
 
-            const rrefEqLines = extractRrefEquationLines(res.rrefRes.rref, k, kLabels, null, false);
-            let conclusionCardHtml = "";
             let verdictHtml = "";
             let kesimpulanLines = [];
 
@@ -2366,58 +2308,6 @@
                     .map((s, i) => `<span class="vs-verdict-pill">k<sub>${i + 1}</sub> = ${s.toMathDisplayHtml()}</span>`)
                     .join("");
                 const scalarAssignments = res.scalars.map((s, i) => `k<sub>${i + 1}</sub> = <strong>${s.toMathDisplayHtml()}</strong>`);
-                const verifySum = Array.from({ length: n }, (_, r) =>
-                    res.vectors.map((v, vi) => `${formatMathAtom(res.scalars[vi])}·${formatMathAtom(v[r])}`).join(" + ")
-                );
-
-                const substExpr = res.scalars.map((s, i) => `(${s.toMathDisplayHtml()})${vLabels[i]}`).join(" + ");
-
-                const obeReadLines = rrefEqLines.length
-                    ? rrefEqLines.map((eq, idx) => `<div class="vec-formula-line">Baris ${idx + 1} hasil OBE: <strong>${eq}</strong></div>`)
-                    : [`<div class="vec-formula-line">Seluruh baris bernilai 0 = 0 (setiap nilai skalar memenuhi).</div>`];
-                const solLineHtml = `<div class="vec-formula-line">${
-                    res.hasUniqueSolution
-                        ? `Diperoleh solusi tunggal: ${scalarAssignments.join(", ")}.`
-                        : `Terdapat variabel bebas (solusi tak hingga); pilih variabel bebas = 0 sehingga didapat ${scalarAssignments.join(", ")}.`
-                }</div>`;
-                const substChainHtml = `
-                  <div class="spl-aligned-wrap">
-                    <table class="spl-aligned-table" role="presentation">
-                      <tbody>
-                        <tr>
-                          <td class="spl-term-cell">Substitusi ke c̄</td>
-                          <td class="spl-eq-cell">=</td>
-                          <td class="spl-rhs-cell">${sumVecExpr}</td>
-                        </tr>
-                        <tr>
-                          <td class="spl-term-cell">c̄</td>
-                          <td class="spl-eq-cell">=</td>
-                          <td class="spl-rhs-cell">${substExpr}</td>
-                        </tr>
-                        <tr>
-                          <td class="spl-term-cell"></td>
-                          <td class="spl-eq-cell">=</td>
-                          <td class="spl-rhs-cell"><strong>${combExpr}</strong></td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                `;
-                const verifyCompHtml = `<div class="vec-formula-line">Verifikasi komponen: ${res.scalars
-                    .map((s, i) => `${formatMathAtom(s)}${renderColumnVectorHtml(res.vectors[i])}`)
-                    .join(" + ")} = ${renderColumnVectorHtml(verifySum)} = <strong>${targetColHtml}</strong></div>`;
-
-                conclusionCardHtml = renderStepCardHtml({
-                    badge: "Tahap 3",
-                    title: "Pembacaan Hasil OBE, Nilai Skalar & Substitusi",
-                    desc: "Baca baris tak nol hasil OBE terakhir untuk memperoleh nilai skalar, lalu substitusikan kembali ke persamaan kombinasi linear:",
-                    rawBodyHtml: `
-                      ${obeReadLines.join("")}
-                      ${solLineHtml}
-                      ${substChainHtml}
-                      ${verifyCompHtml}
-                    `
-                });
 
                 kesimpulanLines = [
                     `Karena SPL konsisten dan memiliki solusi (${scalarAssignments.join(", ")}), maka vektor <strong>c̄ merupakan kombinasi linear</strong> dari ${vLabels.join(", ")}.`,
@@ -2436,18 +2326,9 @@
         `;
             } else {
                 const badRhs = res.rrefRes.rref[res.inconsistentRow][k].toMathDisplayHtml();
-                conclusionCardHtml = renderStepCardHtml({
-                    badge: "Tahap 3",
-                    title: "Pemeriksaan Konsistensi SPL dari Hasil OBE",
-                    desc: `Perhatikan baris ke-${res.inconsistentRow + 1} pada matriks hasil OBE terakhir:`,
-                    bodyLines: [
-                        `Baris ${res.inconsistentRow + 1} menghasilkan persamaan: <strong>0 = ${badRhs}</strong> (kontradiksi, karena 0 ≠ ${badRhs}).`,
-                        `Artinya SPL <strong>tidak konsisten</strong> (tidak mempunyai solusi skalar ${kLabels.join(", ")} yang memenuhi).`
-                    ]
-                });
 
                 kesimpulanLines = [
-                    `Karena SPL tidak konsisten (terdapat kontradiksi <strong>0 = ${badRhs}</strong> pada baris ${res.inconsistentRow + 1}), tidak ada skalar ${kLabels.join(", ")} yang memenuhi.`,
+                    `Baris ${res.inconsistentRow + 1} pada hasil OBE menunjukkan kontradiksi <strong>0 = ${badRhs}</strong>, sehingga SPL tidak konsisten (tidak ada skalar ${kLabels.join(", ")} yang memenuhi).`,
                     `Jadi, <span class="vec-formula-highlight">c̄ BUKAN merupakan kombinasi linear dari ${vLabels.join(", ")}</span>.`
                 ];
 
@@ -2494,11 +2375,6 @@
                             dividerAfterCol: k - 1,
                             highlightFinalPivots: res.rrefRes.pivotPositions
                         })}</div>`
-                    ),
-                    renderSubphaseGroupHtml(
-                        "Tahap 3",
-                        "Pembacaan Hasil OBE & Verifikasi",
-                        `<div class="obe-steps-container">${conclusionCardHtml}</div>`
                     )
                 ].join(""),
                 kesimpulanTitle: "Kesimpulan Uji Kombinasi Linear",
@@ -2508,7 +2384,8 @@
             });
         }
 
-        function runSpanIndep() {
+        function runSpanIndep(taskMode = "basis") {
+            const { Frac } = App.Core;
             const host = document.getElementById("vs-si-inputs-host");
             const check = readValidatedInputs(host);
             if (!check.ok) {
@@ -2526,61 +2403,257 @@
 
             const res = analyzeSpanAndIndependence(vecs, { isMatrix2x2: isM22 });
             const spaceLabel = isM22 ? "M₂ₓ₂" : `R<sup>${n}</sup>`;
+            const setLabel = isM22 ? "M" : "S";
             const kLabels = Array.from({ length: k }, (_, i) => `k<sub>${i + 1}</sub>`);
-
-            // Tahap 1: Penyusunan Persamaan Kombinasi Linear Umum -> SPL
             const coeffMat = Array.from({ length: n }, (_, r) => res.vectors.map((v) => v[r]));
-            const alignedSplHtml = renderAlignedSplHtml(coeffMat, kLabels, res.varLabels);
 
-            let setupStepsHtml = "";
-            if (isM22) {
-                const matComboExpr = res.vectors.map((v, i) => `k<sub>${i + 1}</sub>${renderSmallMatrix2x2Html(v)}`).join(" + ");
-                const combinedCells = Array.from({ length: 4 }, (_, r) =>
-                    formatLinearExprFromCoeffs(
-                        res.vectors.map((v) => v[r]),
-                        kLabels
-                    )
-                );
-                setupStepsHtml = [
-                    renderStepCardHtml({
-                        badge: "Tahap 1A",
-                        title: "Susun Kombinasi Linear Matriks Sembarang di M₂ₓ₂",
-                        desc: "Ambil matriks sembarang berukuran 2×2 lalu nyatakan sebagai kombinasi linear dari M₁, M₂, M₃, M₄:",
-                        bodyLines: [
-                            `${matComboExpr} = ${renderSmallMatrix2x2Html(["a", "b", "c", "d"])}`,
-                            `${renderSmallMatrix2x2Html(combinedCells)} = ${renderSmallMatrix2x2Html(["a", "b", "c", "d"])}`
-                        ]
-                    }),
-                    renderStepCardHtml({
-                        badge: "Tahap 1B",
-                        title: "Samakan Elemen Bersesuaian Menjadi SPL",
-                        desc: "Samakan masing-masing dari 4 posisi matriks (1,1), (1,2), (2,1), dan (2,2):",
-                        rawBodyHtml: `
-                          ${alignedSplHtml}
-                          <div class="vec-formula-line">Bentuk matriks MK·k̄ = (a, b, c, d)ᵀ siap direduksi dengan OBE.</div>
-                        `
-                    })
-                ].join("");
-            } else {
+            const diketahuiItems = isM22
+                ? [
+                      `Ruang vektor: <strong>M<sub>2×2</sub></strong> (matriks berordo 2×2).`,
+                      `Himpunan matriks: ${setLabel} = { ${res.vectors.map((v, i) => renderSmallMatrix2x2Html(v, `M<sub>${i + 1}</sub>`)).join(" , ")} }`
+                  ]
+                : [
+                      `Ruang vektor: <strong>R<sup>${n}</sup></strong>`,
+                      ...res.vectors.map((v, i) => `Vektor v̄<sub>${i + 1}</sub> = <strong>${renderRowVectorHtml(v)}</strong>`)
+                  ];
+
+            // Helper menyusun Tahap 1 untuk kombinasi linear terhadap vektor/matriks sembarang (Membangun & Basis)
+            const buildArbitrarySetupHtml = () => {
+                const alignedSplHtml = renderAlignedSplHtml(coeffMat, kLabels, res.varLabels);
+                if (isM22) {
+                    const matComboExpr = res.vectors.map((v, i) => `k<sub>${i + 1}</sub>${renderSmallMatrix2x2Html(v)}`).join(" + ");
+                    const combinedCells = Array.from({ length: 4 }, (_, r) =>
+                        formatLinearExprFromCoeffs(
+                            res.vectors.map((v) => v[r]),
+                            kLabels
+                        )
+                    );
+                    return [
+                        renderStepCardHtml({
+                            badge: "Tahap 1A",
+                            title: "Tulis Kombinasi Linear Matriks Sembarang di M₂ₓ₂",
+                            desc: "Ambil matriks sembarang berukuran 2×2 lalu nyatakan sebagai kombinasi linear dari M₁, M₂, M₃, M₄:",
+                            bodyLines: [
+                                `${matComboExpr} = ${renderSmallMatrix2x2Html(["a", "b", "c", "d"])}`,
+                                `${renderSmallMatrix2x2Html(combinedCells)} = ${renderSmallMatrix2x2Html(["a", "b", "c", "d"])}`
+                            ]
+                        }),
+                        renderStepCardHtml({
+                            badge: "Tahap 1B",
+                            title: "Samakan Unsur Bersesuaian Menjadi SPL & Matriks",
+                            desc: "Samakan setiap posisi matriks (1,1), (1,2), (2,1), dan (2,2):",
+                            rawBodyHtml: `
+                              ${alignedSplHtml}
+                              <div class="vec-formula-line">Bentuk matriks MK·k̄ = (a, b, c, d)ᵀ:</div>
+                              <div class="vec-matrix-eq-row">
+                                ${renderMatrixTableHtml(coeffMat, { inline: true })}
+                                <span class="vec-eq-op" aria-hidden="true">·</span>
+                                ${renderColumnVectorHtml(kLabels)}
+                                <span class="vec-eq-op">=</span>
+                                ${renderColumnVectorHtml(["a", "b", "c", "d"])}
+                              </div>
+                            `
+                        })
+                    ].join("");
+                }
                 const vecComboExpr = res.vectors.map((v, i) => `k<sub>${i + 1}</sub>${renderColumnVectorHtml(v)}`).join(" + ");
-                setupStepsHtml = [
+                return [
                     renderStepCardHtml({
                         badge: "Tahap 1A",
-                        title: `Ambil Vektor Sembarang di R${n === 2 ? "²" : n === 3 ? "³" : "⁴"} & Susun Kombinasi Linear`,
-                        desc: `Misalkan ū = (${res.varLabels.join(", ")})ᵀ adalah vektor sembarang, tuliskan ū = k₁v̄₁ + … + k${k}v̄${k}:`,
+                        title: `Ambil Vektor Sembarang di R${n === 2 ? "²" : n === 3 ? "³" : "⁴"} & Tulis Kombinasi Linear`,
+                        desc: `Misalkan ū = (${res.varLabels.join(", ")})ᵀ adalah vektor sembarang, tulis ū = k₁v̄₁ + … + k<sub>${k}</sub>v̄<sub>${k}</sub>:`,
                         bodyLines: [`${vecComboExpr} = ${renderColumnVectorHtml(res.varLabels)}`]
                     }),
                     renderStepCardHtml({
                         badge: "Tahap 1B",
-                        title: "Ubah ke Sistem Persamaan Linear (SPL)",
+                        title: "Ubah ke SPL & Bentuk Matriks",
                         desc: `Samakan komponen baris ke-1 sampai baris ke-${n}:`,
-                        rawBodyHtml: alignedSplHtml
+                        rawBodyHtml: `
+                          ${alignedSplHtml}
+                          <div class="vec-formula-line">Bentuk matriks A·k̄ = ū:</div>
+                          <div class="vec-matrix-eq-row">
+                            ${renderMatrixTableHtml(coeffMat, { inline: true })}
+                            <span class="vec-eq-op" aria-hidden="true">·</span>
+                            ${renderColumnVectorHtml(kLabels)}
+                            <span class="vec-eq-op">=</span>
+                            ${renderColumnVectorHtml(res.varLabels)}
+                          </div>
+                        `
                     })
                 ].join("");
+            };
+
+            // ---------------- MODE A: UJI MEMBANGUN (SPAN) — HAL. 20–22 ----------------
+            if (taskMode === "span") {
+                const setupStepsHtml = buildArbitrarySetupHtml();
+                const kesimpulanLines = res.spansSpace
+                    ? [
+                          `Dari hasil OBE tidak terdapat baris nol yang membatasi unsur sembarang (${res.varLabels.join(", ")}), sehingga SPL selalu konsisten.`,
+                          `Jadi, <span class="vec-formula-highlight">himpunan ${setLabel} membangun ${spaceLabel}</span>.`
+                      ]
+                    : [
+                          `Dari hasil OBE, agar SPL konsisten haruslah <strong>${res.spanConstraints.join(" dan ")}</strong>.`,
+                          `Ini kontradiksi dengan pengambilan ${isM22 ? "matriks" : "vektor"} sembarang (unsur-unsurnya bebas, tak bersyarat).`,
+                          `Jadi, <span class="vec-formula-highlight">himpunan ${setLabel} tidak membangun ${spaceLabel}</span>.`
+                      ];
+
+                const verdictHtml = `
+          <div class="vs-verdict-card ${res.spansSpace ? "vs-verdict-card--success" : "vs-verdict-card--danger"}">
+            <span class="vs-verdict-kicker">Hasil Uji Membangun / Span (${spaceLabel})</span>
+            <div class="vs-verdict-main">Himpunan ${setLabel} ${res.spansSpace ? "Membangun" : "Tidak Membangun"} ${spaceLabel}</div>
+            <div class="vs-verdict-pills">
+              <span class="vs-verdict-pill">Rank = ${res.rrefRes.rank} (Dimensi = ${n})</span>
+              ${!res.spansSpace && res.spanConstraints.length ? `<span class="vs-verdict-pill">Syarat pembatas: ${res.spanConstraints.join(" ; ")}</span>` : ""}
+            </div>
+          </div>
+        `;
+
+                resultOutput.innerHTML = renderAcademicStructureHtml({
+                    diketahuiTitle: `Himpunan ${setLabel} di ${spaceLabel}`,
+                    diketahuiLines: diketahuiItems,
+                    ditanyaTitle: "Pemeriksaan Sifat Membangun (Span)",
+                    ditanyaLines: [`Apakah himpunan <strong>${setLabel}</strong> membangun ruang vektor <strong>${spaceLabel}</strong>?`],
+                    penyelesaianHtml: [
+                        renderSubphaseGroupHtml(
+                            "Tahap 1",
+                            "Penyusunan Kombinasi Linear & SPL",
+                            `<div class="obe-steps-container">${setupStepsHtml}</div>`
+                        ),
+                        renderSubphaseGroupHtml(
+                            "Tahap 2",
+                            "Operasi Baris Elementer (OBE)",
+                            `<div class="obe-steps-container">${renderObeStepsHtml(res.rrefRes.steps, {
+                                symbolicVarLabels: res.varLabels,
+                                highlightFinalPivots: res.rrefRes.pivotPositions
+                            })}</div>`
+                        )
+                    ].join(""),
+                    kesimpulanTitle: `Kesimpulan Uji Membangun (${spaceLabel})`,
+                    kesimpulanLines,
+                    verdictHtml
+                });
+                return;
             }
 
-            // Tahap 3: Langkah Determinan (jika matriks persegi)
-            let detStepsSectionHtml = "";
+            // ---------------- MODE B: UJI BEBAS LINEAR — HAL. 23–28 ----------------
+            if (taskMode === "indep") {
+                const zeroCol = Array.from({ length: n }, () => new Frac(0, 1));
+                const zeroColHtml = renderColumnVectorHtml(zeroCol);
+                const alignedHomSplHtml = renderAlignedSplHtml(coeffMat, kLabels, Array(n).fill("0"));
+
+                const augZero = coeffMat.map((row) => [...row, new Frac(0, 1)]);
+                const homRref = computeRREF(augZero, k, {
+                    initialTitle: isM22 ? "Matriks Augmented SPL Homogen [ MK | 0̄ ]" : `Matriks Augmented [ v̄<sub>1</sub> … v̄<sub>${k}</sub> | 0̄ ]`,
+                    initialDesc: "Susun matriks koefisien SPL homogen dengan ruas kanan nol:"
+                });
+
+                const setupStepsHtml = isM22
+                    ? [
+                          renderStepCardHtml({
+                              badge: "Tahap 1A",
+                              title: "Tulis Persamaan Homogen di M₂ₓ₂",
+                              desc: "Susun kombinasi linear matriks sama dengan matriks nol O:",
+                              bodyLines: [
+                                  `${res.vectors.map((v, i) => `k<sub>${i + 1}</sub>${renderSmallMatrix2x2Html(v)}`).join(" + ")} = ${renderSmallMatrix2x2Html([0, 0, 0, 0])}`
+                              ]
+                          }),
+                          renderStepCardHtml({
+                              badge: "Tahap 1B",
+                              title: "Ubah ke SPL Homogen & Bentuk Matriks",
+                              desc: "Samakan setiap elemen matriks dengan nol:",
+                              rawBodyHtml: `
+                                ${alignedHomSplHtml}
+                                <div class="vec-formula-line">Bentuk matriks MK·k̄ = 0̄:</div>
+                                <div class="vec-matrix-eq-row">
+                                  ${renderMatrixTableHtml(coeffMat, { inline: true })}
+                                  <span class="vec-eq-op" aria-hidden="true">·</span>
+                                  ${renderColumnVectorHtml(kLabels)}
+                                  <span class="vec-eq-op">=</span>
+                                  ${zeroColHtml}
+                                </div>
+                              `
+                          })
+                      ].join("")
+                    : [
+                          renderStepCardHtml({
+                              badge: "Tahap 1A",
+                              title: "Tulis Persamaan Homogen",
+                              desc: `Tulis k₁v̄₁ + … + k<sub>${k}</sub>v̄<sub>${k}</sub> = 0̄:`,
+                              bodyLines: [
+                                  `${res.vectors.map((v, i) => `k<sub>${i + 1}</sub>${renderColumnVectorHtml(v)}`).join(" + ")} = ${zeroColHtml}`
+                              ]
+                          }),
+                          renderStepCardHtml({
+                              badge: "Tahap 1B",
+                              title: "Ubah ke SPL Homogen & Bentuk Matriks",
+                              desc: `Samakan komponen baris ke-1 sampai baris ke-${n} dengan nol:`,
+                              rawBodyHtml: `
+                                ${alignedHomSplHtml}
+                                <div class="vec-formula-line">Bentuk matriks A·k̄ = 0̄:</div>
+                                <div class="vec-matrix-eq-row">
+                                  ${renderMatrixTableHtml(coeffMat, { inline: true })}
+                                  <span class="vec-eq-op" aria-hidden="true">·</span>
+                                  ${renderColumnVectorHtml(kLabels)}
+                                  <span class="vec-eq-op">=</span>
+                                  ${zeroColHtml}
+                                </div>
+                              `
+                          })
+                      ].join("");
+
+                const trivialAssignText = kLabels.map((kl) => `${kl} = 0`).join(", ");
+                const kesimpulanLines = res.isIndependent
+                    ? [
+                          `Dengan demikian, dari hasil OBE diperoleh solusi tunggal (trivial), yaitu <strong>${trivialAssignText}</strong>.`,
+                          `Jadi, <span class="vec-formula-highlight">himpunan ${setLabel} saling bebas linear di ${spaceLabel}</span>.`
+                      ]
+                    : [
+                          `Dari hasil OBE terdapat kolom tanpa 1 utama (variabel bebas), sehingga ${kLabels.join(", ")} memiliki <strong>solusi tak hingga banyak</strong> (tidak tunggal).`,
+                          `Jadi, <span class="vec-formula-highlight">himpunan ${setLabel} bergantung linear di ${spaceLabel}</span>.`
+                      ];
+
+                const verdictHtml = `
+          <div class="vs-verdict-card ${res.isIndependent ? "vs-verdict-card--success" : "vs-verdict-card--danger"}">
+            <span class="vs-verdict-kicker">Hasil Uji Bebas Linear (${spaceLabel})</span>
+            <div class="vs-verdict-main">Himpunan ${setLabel} ${res.isIndependent ? "Saling Bebas Linear" : "Bergantung Linear"}</div>
+            <div class="vs-verdict-pills">
+              <span class="vs-verdict-pill">${res.isIndependent ? "Solusi Tunggal (Trivial)" : "Solusi Tak Hingga Banyak"}</span>
+              <span class="vs-verdict-pill">Rank = ${homRref.rank} dari ${k} Variabel</span>
+            </div>
+          </div>
+        `;
+
+                resultOutput.innerHTML = renderAcademicStructureHtml({
+                    diketahuiTitle: `Himpunan ${setLabel} di ${spaceLabel}`,
+                    diketahuiLines: diketahuiItems,
+                    ditanyaTitle: "Pemeriksaan Bebas Linear / Bergantung Linear",
+                    ditanyaLines: [`Apakah himpunan <strong>${setLabel}</strong> saling <strong>bebas linear</strong> atau <strong>bergantung linear</strong> di ${spaceLabel}?`],
+                    penyelesaianHtml: [
+                        renderSubphaseGroupHtml(
+                            "Tahap 1",
+                            "Penyusunan SPL Homogen & Bentuk Matriks",
+                            `<div class="obe-steps-container">${setupStepsHtml}</div>`
+                        ),
+                        renderSubphaseGroupHtml(
+                            "Tahap 2",
+                            "Operasi Baris Elementer (OBE)",
+                            `<div class="obe-steps-container">${renderObeStepsHtml(homRref.steps, {
+                                dividerAfterCol: k - 1,
+                                highlightFinalPivots: homRref.pivotPositions
+                            })}</div>`
+                        )
+                    ].join(""),
+                    kesimpulanTitle: `Kesimpulan Uji Bebas Linear (${spaceLabel})`,
+                    kesimpulanLines,
+                    verdictHtml
+                });
+                return;
+            }
+
+            // ---------------- MODE C: UJI BASIS — HAL. 29–32, 38–39 ----------------
+            const setupStepsHtml = buildArbitrarySetupHtml();
+            let stage2Html = "";
+
             if (res.detRes) {
                 const detCards = res.detRes.steps
                     .map((st, idx) =>
@@ -2589,7 +2662,7 @@
                             title: st.title,
                             desc: st.desc,
                             opsBoxHtml: renderOpsBoxHtml(st.operations, st.type),
-                            matrixCaption: idx === 0 ? "Matriks Koefisien Awal" : "Matriks Hasil Reduksi",
+                            matrixCaption: idx === 0 ? "Matriks Koefisien (MK) Awal" : "Matriks Hasil Reduksi",
                             matrixHtml: renderMatrixTableHtml(st.mat)
                         })
                     )
@@ -2601,217 +2674,90 @@
                     const diagProd = res.detRes.diagEntries.map((d) => formatMathAtom(d)).join(" · ");
                     detSummaryCard = renderStepCardHtml({
                         badge: "Hasil det",
-                        title: "Hitung Nilai Determinan dari Diagonal Utama Segitiga Atas",
-                        desc: "Kalikan faktor tanda pertukaran baris dengan seluruh entri diagonal utama matriks segitiga atas:",
+                        title: "Hitung Determinan Matriks Koefisien det(MK)",
+                        desc: "Kalikan faktor tanda pertukaran baris dengan diagonal utama matriks segitiga atas:",
                         bodyLines: [
-                            `det(MK) = ${signPrefix}${diagProd} = <span class="vec-formula-highlight">${res.detVal.toMathDisplayHtml()}</span>`,
-                            !res.detVal.isZero()
-                                ? `Karena <strong>det(MK) ≠ 0</strong>, SPL konsisten untuk setiap ruas kanan (membangun ${spaceLabel}) dan SPL homogen hanya punya solusi tunggal (bebas linear).`
-                                : `Karena <strong>det(MK) = 0</strong>, terdapat baris nol / variabel bebas sehingga himpunan <strong>bukan basis</strong>.`
+                            `det(MK) = ${signPrefix}${diagProd} = <span class="vec-formula-highlight">${res.detVal.toMathDisplayHtml()}</span>`
                         ]
                     });
                 }
 
-                detStepsSectionHtml = renderSubphaseGroupHtml(
-                    "Tahap 3",
-                    "Perhitungan Determinan Matriks Koefisien (Reduksi Baris)",
+                stage2Html = renderSubphaseGroupHtml(
+                    "Tahap 2",
+                    "Perhitungan Determinan Matriks Koefisien det(MK)",
                     `<div class="obe-steps-container">${detCards}${detSummaryCard}</div>`
                 );
-            }
-
-            // Tahap 4: Penafsiran Hasil OBE untuk Membangun & Bebas Linear
-            const symRhsStrings = res.rrefRes.symBlock.map((rowCoeffs) => formatLinearExprFromCoeffs(rowCoeffs, res.varLabels));
-            const spanEqLines = extractRrefEquationLines(res.rrefRes.rref, k, kLabels, symRhsStrings, true);
-            const spanStepCard = renderStepCardHtml({
-                badge: "Uji 1 (Span)",
-                title: `Penafsiran Uji Membangun ${spaceLabel} dari RREF Simbolik`,
-                desc: "Baca baris-baris matriks hasil OBE dengan ruas kanan simbolik:",
-                bodyLines: [
-                    ...spanEqLines.map((eq, idx) => `Baris ${idx + 1}: <strong>${eq}</strong>`),
-                    res.spansSpace
-                        ? `Tidak ada baris berbentuk 0 = ekspresi(${res.varLabels.join(", ")}). SPL selalu konsisten untuk sembarang (${res.varLabels.join(", ")}) → <span class="vec-formula-highlight">S membangun ${spaceLabel}</span>.`
-                        : `Agar SPL konsisten, baris nol menuntut syarat: <strong>${res.spanConstraints.join(" dan ")}</strong>. Ini kontradiksi dengan pengambilan vektor sembarang (unsur-unsurnya bebas, tak bersyarat) → <span class="vec-formula-highlight">S TIDAK membangun ${spaceLabel}</span>.`
-                ]
-            });
-
-            const nullDeriv = buildNullSpaceDerivationSteps(res.rrefRes.rref, res.rrefRes.pivotCols, k, kLabels, "t", 1);
-            const labelsForDep = Array.from({ length: k }, (_, i) => (isM22 ? `M<sub>${i + 1}</sub>` : `v̄<sub>${i + 1}</sub>`));
-            let indepSummaryLine = "";
-            if (res.isIndependent) {
-                indepSummaryLine = `Semua skalar bernilai nol (solusi tunggal/trivial) → <span class="vec-formula-highlight">S saling bebas linear</span>.`;
             } else {
-                const exVec = res.nullRes.basis[0].vector;
-                const exScalars = exVec.map((val, i) => `k<sub>${i + 1}</sub>=${val.toMathDisplayHtml()}`).join(", ");
-                const depExpr = `${formatLinearExprFromCoeffs(exVec, labelsForDep)} = 0̄`;
-                indepSummaryLine = `Karena ada variabel bebas (misal pilih t₁ = 1 ⇒ ${exScalars}), diperoleh solusi tak hingga banyak (non-trivial) seperti <strong>${depExpr}</strong> → <span class="vec-formula-highlight">S bergantung linear</span>.`;
-            }
-            const indepConclusionCard = renderStepCardHtml({
-                badge: `Langkah ${nullDeriv.nextStepNum}`,
-                title: "Hasil Uji Bebas Linear & Basis",
-                desc: "Tetapkan ū = 0̄ (SPL homogen) lalu simpulkan sifat bebas linear:",
-                bodyLines: [indepSummaryLine]
-            });
-
-            const verdictClass = res.isBasis
-                ? "vs-verdict-card--success"
-                : res.isIndependent || res.spansSpace
-                  ? "vs-verdict-card--warning"
-                  : "vs-verdict-card--danger";
-
-            const verdictMain = res.isBasis ? `Himpunan S MERUPAKAN BASIS bagi ${spaceLabel}` : `Himpunan S BUKAN Basis bagi ${spaceLabel}`;
-
-            const detPill = res.detVal !== null ? `<span class="vs-verdict-pill">det(MK) = ${res.detVal.toMathDisplayHtml()}</span>` : "";
-
-            const verdictHtml = `
-        <div class="vs-verdict-card ${verdictClass}">
-          <span class="vs-verdict-kicker">Analisis Membangun, Bebas Linear &amp; Basis (${spaceLabel})</span>
-          <div class="vs-verdict-main">${verdictMain}</div>
-          <div class="vs-verdict-pills">
-            <span class="vs-verdict-pill">${res.isIndependent ? "✓ Bebas Linear" : "✕ Bergantung Linear"}</span>
-            <span class="vs-verdict-pill">${res.spansSpace ? `✓ Membangun ${spaceLabel}` : `✕ Tidak Membangun ${spaceLabel}`}</span>
-            <span class="vs-verdict-pill">Rank = ${res.rrefRes.rank}</span>
-            ${detPill}
-          </div>
-        </div>
-      `;
-
-            // Relasi ketergantungan linear jika bergantung linear
-            let depRelationHtml = "";
-            if (!res.isIndependent && res.nullRes.basis.length > 0) {
-                const relLines = res.nullRes.basis
-                    .map((item) => `${formatLinearExprFromCoeffs(item.vector, labelsForDep)} = 0̄`)
-                    .join("<br>");
-                depRelationHtml = `
-          <div class="vs-metric-card">
-            <span class="vs-metric-label">Relasi Ketergantungan Linear (Solusi Non-Trivial)</span>
-            <div class="vs-metric-val">${relLines}</div>
-            <span class="vs-metric-sub">SPL homogen memiliki solusi tak hingga banyak karena terdapat variabel bebas (rank = ${res.rrefRes.rank} &lt; ${k}).</span>
-          </div>
-        `;
-            }
-
-            // Syarat konsistensi jika tidak membangun
-            let spanConstraintHtml = "";
-            if (!res.spansSpace && res.spanConstraints.length > 0) {
-                spanConstraintHtml = `
-          <div class="vs-metric-card">
-            <span class="vs-metric-label">Syarat Konsistensi yang Membatasi (Kontradiksi Vektor Sembarang)</span>
-            <div class="vs-metric-val">${res.spanConstraints.join(" ; ")}</div>
-            <span class="vs-metric-sub">Agar SPL konsisten, komponen vektor sembarang harus memenuhi syarat di atas. Karena unsur vektor sembarang seharusnya bebas (tak bersyarat), himpunan ini <strong>tidak membangun</strong> ${spaceLabel}.</span>
-          </div>
-        `;
-            }
-
-            const checkGridHtml = `
-        <div class="vs-check-grid">
-          <div class="vs-check-item ${res.isIndependent ? "vs-check-item--pass" : "vs-check-item--fail"}">
-            <div class="vs-check-head">
-              <span class="vs-check-title">1. Uji Bebas Linear (SPL Homogen = 0̄)</span>
-              <span class="vs-status-chip ${res.isIndependent ? "vs-status-chip--pass" : "vs-status-chip--fail"}">${res.isIndependent ? "Bebas Linear" : "Bergantung Linear"}</span>
-            </div>
-            <div class="vs-check-desc">
-              ${
-                  res.isIndependent
-                      ? `Setiap kolom (${k} variabel k<sub>i</sub>) memiliki 1 utama (rank = ${res.rrefRes.rank} = ${k}), sehingga SPL homogen hanya punya solusi tunggal (trivial) k<sub>1</sub> = … = k<sub>${k}</sub> = 0.`
-                      : `Jumlah 1 utama (rank = ${res.rrefRes.rank}) lebih kecil dari jumlah vektor (${k}), sehingga SPL homogen punya solusi tak hingga banyak (non-trivial).`
-              }
-            </div>
-          </div>
-
-          <div class="vs-check-item ${res.spansSpace ? "vs-check-item--pass" : "vs-check-item--fail"}">
-            <div class="vs-check-head">
-              <span class="vs-check-title">2. Uji Membangun (${spaceLabel})</span>
-              <span class="vs-status-chip ${res.spansSpace ? "vs-status-chip--pass" : "vs-status-chip--fail"}">${res.spansSpace ? "Membangun" : "Tidak Membangun"}</span>
-            </div>
-            <div class="vs-check-desc">
-              ${
-                  res.spansSpace
-                      ? `Setiap baris memiliki 1 utama (rank = ${res.rrefRes.rank} = dimensi ${n}), sehingga SPL selalu konsisten untuk setiap unsur sembarang di ${spaceLabel}.`
-                      : `Terdapat baris nol di blok koefisien (rank = ${res.rrefRes.rank} &lt; dimensi ${n}), sehingga tidak semua vektor di ${spaceLabel} dapat dibentuk.`
-              }
-            </div>
-          </div>
-        </div>
-        ${depRelationHtml}
-        ${spanConstraintHtml}
-      `;
-
-            // Visualisasi 3D jika R^3
-            let plot3DHtml = "";
-            if (!isM22 && n === 3) {
-                plot3DHtml = render3DCartesianSvg(
-                    res.vectors.map((vec, idx) => ({
-                        label: `v${idx + 1}`,
-                        coords: vec.map((c) => c.n / c.d)
-                    })),
-                    `Visualisasi Himpunan Vektor di R³ (${res.isBasis ? "Basis R³" : res.isIndependent ? "Bebas Linear" : "Bergantung Linear"})`
+                stage2Html = renderSubphaseGroupHtml(
+                    "Tahap 2",
+                    "Operasi Baris Elementer (OBE)",
+                    `<div class="obe-steps-container">${renderObeStepsHtml(res.rrefRes.steps, {
+                        symbolicVarLabels: res.varLabels,
+                        highlightFinalPivots: res.rrefRes.pivotPositions
+                    })}</div>`
                 );
             }
 
-            const diketahuiItems = isM22
-                ? [
-                      `Ruang vektor: <strong>M<sub>2×2</sub></strong> (matriks berordo 2×2).`,
-                      `Himpunan matriks: S = { ${res.vectors.map((v, i) => renderSmallMatrix2x2Html(v, `M<sub>${i + 1}</sub>`)).join(" , ")} }`
-                  ]
-                : [
-                      `Ruang vektor: <strong>R<sup>${n}</sup></strong>`,
-                      ...res.vectors.map((v, i) => `Vektor v̄<sub>${i + 1}</sub> = <strong>${renderRowVectorHtml(v)}</strong>`)
-                  ];
+            const plot3DHtml =
+                !isM22 && n === 3
+                    ? render3DCartesianSvg(
+                          res.vectors.map((vec, idx) => ({
+                              label: `v${idx + 1}`,
+                              coords: vec.map((c) => c.n / c.d)
+                          })),
+                          `Visualisasi Himpunan Vektor di R³ (${res.isBasis ? "Basis R³" : "Bukan Basis R³"})`
+                      )
+                    : "";
+
+            const kesimpulanLines =
+                res.detVal !== null
+                    ? !res.detVal.isZero()
+                        ? [
+                              `• <strong>det(MK) = ${res.detVal.toMathDisplayHtml()} ≠ 0</strong> ⇒ SPL memiliki solusi untuk setiap (${res.varLabels.join(", ")}), jadi <strong>${setLabel} membangun ${spaceLabel}</strong>.`,
+                              `• Ketika (${res.varLabels.join(", ")}) = 0, <strong>det(MK) ≠ 0</strong> ⇒ SPL homogen punya solusi tunggal, jadi <strong>${setLabel} bebas linear</strong>.`,
+                              `Jadi, karena ${setLabel} membangun dan bebas linear, <span class="vec-formula-highlight">himpunan ${setLabel} merupakan basis bagi ${spaceLabel}</span>.`
+                          ]
+                        : [
+                              `Diperoleh <strong>det(MK) = 0</strong>, sehingga SPL tidak konsisten untuk setiap unsur sembarang (tidak membangun) dan SPL homogen memiliki solusi tak tunggal (bergantung linear).`,
+                              `Jadi, <span class="vec-formula-highlight">himpunan ${setLabel} bukan merupakan basis bagi ${spaceLabel}</span>.`
+                          ]
+                    : [
+                          `• <strong>Syarat Membangun:</strong> ${res.spansSpace ? `terpenuhi (rank = ${res.rrefRes.rank} = dimensi ${n}).` : `gagal (rank = ${res.rrefRes.rank} < dimensi ${n}).`}`,
+                          `• <strong>Syarat Bebas Linear:</strong> ${res.isIndependent ? `terpenuhi (rank = ${res.rrefRes.rank} = ${k} vektor).` : `gagal (rank = ${res.rrefRes.rank} < ${k} vektor).`}`,
+                          `Jadi, <span class="vec-formula-highlight">himpunan ${setLabel} ${res.isBasis ? "merupakan basis" : "bukan merupakan basis"} bagi ${spaceLabel}</span>.`
+                      ];
+
+            const verdictHtml = `
+        <div class="vs-verdict-card ${res.isBasis ? "vs-verdict-card--success" : "vs-verdict-card--danger"}">
+          <span class="vs-verdict-kicker">Hasil Uji Basis (${spaceLabel})</span>
+          <div class="vs-verdict-main">Himpunan ${setLabel} ${res.isBasis ? "Merupakan Basis" : "Bukan Basis"} bagi ${spaceLabel}</div>
+          <div class="vs-verdict-pills">
+            <span class="vs-verdict-pill">${res.spansSpace ? `✓ Membangun ${spaceLabel}` : `✕ Tidak Membangun ${spaceLabel}`}</span>
+            <span class="vs-verdict-pill">${res.isIndependent ? "✓ Bebas Linear" : "✕ Bergantung Linear"}</span>
+            ${res.detVal !== null ? `<span class="vs-verdict-pill">det(MK) = ${res.detVal.toMathDisplayHtml()}</span>` : `<span class="vs-verdict-pill">Rank = ${res.rrefRes.rank}</span>`}
+          </div>
+        </div>
+      `;
 
             resultOutput.innerHTML = renderAcademicStructureHtml({
-                diketahuiTitle: `Himpunan Uji S pada ${spaceLabel}`,
+                diketahuiTitle: `Himpunan ${setLabel} di ${spaceLabel}`,
                 diketahuiLines: diketahuiItems,
-                ditanyaTitle: "Pengujian Membangun, Bebas Linear & Basis",
-                ditanyaLines: [
-                    `1. Apakah himpunan S <strong>membangun (span)</strong> ruang vektor ${spaceLabel}?`,
-                    `2. Apakah anggota S <strong>saling bebas linear</strong> atau <strong>bergantung linear</strong>?`,
-                    `3. Apakah himpunan S merupakan <strong>basis</strong> bagi ${spaceLabel}?`
-                ],
+                ditanyaTitle: "Pemeriksaan Basis Ruang Vektor",
+                ditanyaLines: [`Apakah himpunan <strong>${setLabel}</strong> merupakan <strong>basis</strong> bagi ${spaceLabel}?`],
                 penyelesaianHtml: [
                     renderSubphaseGroupHtml(
                         "Tahap 1",
-                        "Penyusunan Persamaan Kombinasi Linear & SPL",
+                        "Penyusunan Kombinasi Linear & SPL",
                         `<div class="obe-steps-container">${setupStepsHtml}</div>`
                     ),
-                    renderSubphaseGroupHtml(
-                        "Tahap 2",
-                        "Langkah OBE Lengkap (dengan Pelacakan Vektor Sembarang)",
-                        `<div class="obe-steps-container">${renderObeStepsHtml(res.rrefRes.steps, {
-                            symbolicVarLabels: res.varLabels,
-                            highlightFinalPivots: res.rrefRes.pivotPositions
-                        })}</div>`
-                    ),
-                    detStepsSectionHtml,
-                    renderSubphaseGroupHtml(
-                        `Tahap ${res.detRes ? "4" : "3"}`,
-                        "Penarikan Syarat Membangun & Solusi Homogen",
-                        `<div class="obe-steps-container">${spanStepCard}${nullDeriv.cards.join("")}${indepConclusionCard}</div>`
-                    ),
+                    stage2Html,
                     plot3DHtml
                 ]
                     .filter(Boolean)
                     .join(""),
-                kesimpulanTitle: `Kesimpulan Akhir untuk Himpunan S di ${spaceLabel}`,
-                kesimpulanLines: [
-                    `Berdasarkan hasil OBE${res.detVal !== null ? ` dan det(MK) = ${res.detVal.toMathDisplayHtml()}` : ""}:`,
-                    `• <strong>Sifat Membangun:</strong> ${
-                        res.spansSpace
-                            ? `S <strong>membangun ${spaceLabel}</strong> karena setiap baris memiliki 1 utama (rank = ${res.rrefRes.rank} = dimensi ${n}).`
-                            : `S <strong>TIDAK membangun ${spaceLabel}</strong> karena muncul syarat pembatas (${res.spanConstraints.join(" ; ")}).`
-                    }`,
-                    `• <strong>Sifat Bebas Linear:</strong> ${
-                        res.isIndependent
-                            ? `S <strong>saling bebas linear</strong> karena SPL homogen hanya memiliki solusi tunggal trivial.`
-                            : `S <strong>bergantung linear</strong> karena SPL homogen memiliki solusi tak hingga banyak (rank = ${res.rrefRes.rank} < ${k}).`
-                    }`,
-                    `Jadi, <span class="vec-formula-highlight">${
-                        res.isBasis
-                            ? `himpunan S MERUPAKAN BASIS bagi ${spaceLabel}`
-                            : `himpunan S BUKAN merupakan basis bagi ${spaceLabel}`
-                    }</span>.`
-                ],
-                verdictHtml,
-                extraSummaryHtml: checkGridHtml
+                kesimpulanTitle: `Kesimpulan Uji Basis (${spaceLabel})`,
+                kesimpulanLines,
+                verdictHtml
             });
         }
 
@@ -3095,7 +3041,7 @@
             try {
                 if (state.mode === "euclidean") runEuclidean();
                 else if (state.mode === "lincomb") runLinComb();
-                else if (state.mode === "span_indep") runSpanIndep();
+                else if (state.mode === "span" || state.mode === "indep" || state.mode === "basis") runSpanIndep(state.mode);
                 else if (state.mode === "subspace_basis") runSubspaceBasis();
                 else if (state.mode === "subspace_test") runSubspaceTest();
 
@@ -3109,12 +3055,34 @@
 
         /* ---------------- PERGANTIAN MODE & PRESET SLIDE ---------------- */
 
+        const SI_PANEL_META = {
+            span: {
+                title: "Uji Membangun (Span)",
+                sub: "Menguji apakah himpunan S = { v̄₁, v̄₂, … } membangun ruang vektor menggunakan vektor sembarang <strong>ū</strong> dan OBE simbolik (hal. 20–22)."
+            },
+            indep: {
+                title: "Uji Bebas Linear &amp; Bergantung Linear",
+                sub: "Menguji apakah himpunan vektor saling bebas linear atau bergantung linear melalui SPL homogen k₁v̄₁ + … = 0̄ dan OBE (hal. 23–28)."
+            },
+            basis: {
+                title: "Uji Basis Ruang Vektor",
+                sub: "Menguji apakah himpunan merupakan basis ruang vektor (syarat membangun &amp; bebas linear) melalui <code>det(MK)</code> atau OBE simbolik (hal. 29–32, 38–39)."
+            }
+        };
+
         function setMode(newMode) {
             state.mode = newMode;
             updateActivePills(modePills, "mode", newMode);
+            const activePanelKey = newMode === "span" || newMode === "indep" || newMode === "basis" ? "span_indep" : newMode;
             Object.keys(panels).forEach((key) => {
-                if (panels[key]) panels[key].classList.toggle("hidden", key !== newMode);
+                if (panels[key]) panels[key].classList.toggle("hidden", key !== activePanelKey);
             });
+            if (SI_PANEL_META[newMode]) {
+                const titleEl = document.getElementById("vs-si-panel-title");
+                const subEl = document.getElementById("vs-si-panel-sub");
+                if (titleEl) titleEl.innerHTML = formatVectorOverbarsHtml(SI_PANEL_META[newMode].title);
+                if (subEl) subEl.innerHTML = formatVectorOverbarsHtml(SI_PANEL_META[newMode].sub);
+            }
             hideError();
             if (resultArea) resultArea.classList.add("hidden");
         }
@@ -3173,7 +3141,7 @@
                 ]);
                 computeActiveMode();
             } else if (presetId === "span_fail") {
-                setMode("span_indep");
+                setMode("span");
                 state.siSpace = "rn";
                 state.siDim = 3;
                 state.siCount = 3;
@@ -3187,7 +3155,7 @@
                 ]);
                 computeActiveMode();
             } else if (presetId === "dep_r3") {
-                setMode("span_indep");
+                setMode("indep");
                 state.siSpace = "rn";
                 state.siDim = 3;
                 state.siCount = 3;
@@ -3201,7 +3169,7 @@
                 ]);
                 computeActiveMode();
             } else if (presetId === "basis_m22") {
-                setMode("span_indep");
+                setMode("basis");
                 state.siSpace = "m22";
                 updateActivePills(siSpacePills, "space", "m22");
                 renderSpanIndepInputs([
@@ -3212,7 +3180,7 @@
                 ]);
                 computeActiveMode();
             } else if (presetId === "quiz_m22") {
-                setMode("span_indep");
+                setMode("basis");
                 state.siSpace = "m22";
                 updateActivePills(siSpacePills, "space", "m22");
                 renderSpanIndepInputs([
@@ -3223,7 +3191,7 @@
                 ]);
                 computeActiveMode();
             } else if (presetId === "basis_ijk") {
-                setMode("span_indep");
+                setMode("basis");
                 state.siSpace = "rn";
                 state.siDim = 3;
                 state.siCount = 3;
