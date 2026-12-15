@@ -610,6 +610,12 @@
   border-color: #fecdd3;
 }
 
+.vec-formula-highlight--danger {
+  background: var(--danger-soft);
+  border-color: var(--danger-border);
+  color: var(--danger-deep);
+}
+
 @media (max-width: 640px) {
   .vs-vectors-grid,
   .vs-mat2-grid-wrap,

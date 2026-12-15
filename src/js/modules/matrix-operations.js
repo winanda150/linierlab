@@ -832,7 +832,7 @@
                         penyelesaianHtml,
                         kesimpulanTitle: `Kesimpulan ${escapeHtml(res.title)}`,
                         kesimpulanLines: [
-                            `Jadi, hasil perkalian skalar <strong>${exprLabel}</strong> adalah matriks berordo <strong>${escapeHtml(res.order)}</strong> sebagai berikut:`
+                            `Jadi, hasil perkalian skalar <strong>${exprLabel}</strong> (matriks berordo <strong>${escapeHtml(res.order)}</strong>) adalah:`
                         ],
                         verdictHtml: verdictMatrixHtml
                     })
@@ -881,7 +881,7 @@
           </div>
         `;
                 const kesimpulanLines = [
-                    `Jadi, matriks transpose <strong>${exprLabel}</strong> berordo <strong>${escapeHtml(res.order)}</strong> adalah sebagai berikut:`
+                    `Jadi, matriks transpose <strong>${exprLabel}</strong> (berordo <strong>${escapeHtml(res.order)}</strong>) adalah:`
                 ];
                 showResult(
                     renderAcademicStructureHtml({
@@ -1036,7 +1036,7 @@
                 penyelesaianHtml: penyelesaianBlocks.join(""),
                 kesimpulanTitle: `Kesimpulan ${escapeHtml(res.title)}`,
                 kesimpulanLines: [
-                    `Jadi, hasil <strong>${escapeHtml(res.title)}</strong> (${opExprLabel}) adalah matriks berordo <strong>${escapeHtml(res.order)}</strong> sebagai berikut:`
+                    `Jadi, hasil dari <strong>${opExprLabel}</strong> (matriks berordo <strong>${escapeHtml(res.order)}</strong>) adalah:`
                 ],
                 verdictHtml: verdictMatrixHtml
             });

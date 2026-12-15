@@ -673,8 +673,8 @@
                 );
 
                 kesimpulanLines = [
-                    `Berdasarkan hasil reduksi OBE, ditemukan baris kontradiksi <strong>0 = ${badRhsHtml}</strong> pada baris ke-${badRowNum}.`,
-                    `Jadi, <span class="vec-formula-highlight">Sistem Persamaan Linear TIDAK KONSISTEN dan tidak memiliki solusi</span>.`
+                    `Dari hasil OBE, pada baris ke-${badRowNum} diperoleh <strong>0 = ${badRhsHtml}</strong> (kontradiksi).`,
+                    `Jadi, <span class="vec-formula-highlight vec-formula-highlight--danger">SPL tidak konsisten dan tidak mempunyai solusi</span>.`
                 ];
 
                 verdictHtml = `
@@ -814,12 +814,12 @@
                 kesimpulanLines =
                     res.status === "infinite"
                         ? [
-                              `SPL konsisten dengan <strong>tak hingga banyak solusi</strong> karena terdapat variabel bebas.`,
-                              `Jadi, dengan memilih parameter bebas = 0 diperoleh salah satu solusi: <span class="vec-formula-highlight">${solAssignments.join(", ")}</span>.`
+                              `Dari hasil OBE terdapat variabel bebas, sehingga SPL mempunyai <strong>banyak solusi (tak hingga banyak)</strong>.`,
+                              `Dengan memisalkan parameter bebas = 0, salah satu solusinya adalah <span class="vec-formula-highlight">${solAssignments.join(", ")}</span>.`
                           ]
                         : [
-                              `Dari hasil penyelesaian metode ${methodLabel}, SPL konsisten dengan solusi tunggal.`,
-                              `Jadi, himpunan penyelesaiannya adalah <span class="vec-formula-highlight">${solAssignments.join(", ")}</span>.`
+                              `Dari hasil ${methodLabel}, diperoleh solusi tunggal untuk SPL tersebut.`,
+                              `Jadi, penyelesaiannya adalah <span class="vec-formula-highlight">${solAssignments.join(", ")}</span>.`
                           ];
 
                 verdictHtml = `

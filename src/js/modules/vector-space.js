@@ -123,7 +123,9 @@
     }
 
     function renderColumnVectorHtml(comps, labelHtml = "") {
-        const rows = comps.map((c) => `<tr><td class="vec-col-cell">${typeof c === "string" ? c : c.toHtml()}</td></tr>`).join("");
+        const rows = comps
+            .map((c) => `<tr><td class="vec-col-cell">${typeof c === "string" || typeof c === "number" ? String(c) : c.toHtml()}</td></tr>`)
+            .join("");
         return `
       <span class="vec-col-wrapper">
         ${labelHtml ? `<span class="vec-label">${labelHtml} =</span>` : ""}
@@ -135,11 +137,11 @@
     }
 
     function renderRowVectorHtml(comps) {
-        return `(${comps.map((c) => (typeof c === "string" ? c : c.toMathDisplayHtml())).join(", ")})`;
+        return `(${comps.map((c) => (typeof c === "string" || typeof c === "number" ? String(c) : c.toMathDisplayHtml())).join(", ")})`;
     }
 
     function renderSmallMatrix2x2Html(vals, labelHtml = "") {
-        const cell = (v) => (typeof v === "string" ? v : v.toHtml());
+        const cell = (v) => (typeof v === "string" || typeof v === "number" ? String(v) : v.toHtml());
         return `
       <span class="vec-col-wrapper">
         ${labelHtml ? `<span class="vec-label">${labelHtml} =</span>` : ""}
@@ -1085,8 +1087,8 @@
                     `Apakah himpunan W merupakan <strong>subruang (subspace)</strong> dari ruang vektor M<sub>2×2</sub>? (Uji ke-4 syarat subruang secara berurutan).`
                 ],
                 kesimpulanLines: [
-                    `Keempat syarat subruang (W ≠ ∅, W ⊆ M<sub>2×2</sub>, tertutup terhadap penjumlahan A + B ∈ W, dan tertutup terhadap perkalian skalar kA ∈ W) semuanya <strong>terpenuhi</strong>.`,
-                    `Jadi, <span class="vec-formula-highlight">W merupakan Subruang dari M₂ₓ₂</span>.`
+                    `Keempat syarat subruang (tidak kosong, subhimpunan M<sub>2×2</sub>, tertutup penjumlahan, dan tertutup perkalian skalar) semuanya terpenuhi.`,
+                    `Jadi, <span class="vec-formula-highlight">W merupakan subruang dari M₂ₓ₂</span>.`
                 ],
                 checks: [
                     {
@@ -1170,9 +1172,9 @@
                 ditanyaLines: [`Periksa apakah himpunan D merupakan <strong>subruang</strong> dari ruang vektor M<sub>2×2</sub>.`],
                 kesimpulanLines: [
                     sumFails
-                        ? `Syarat 1 dan 2 terpenuhi, namun pada Syarat 3 didapat <strong>det(A + B) = ${detSum.toMathDisplayHtml()} ≠ 0</strong> sehingga <strong>A + B ∉ D</strong> (pemeriksaan dihentikan di Syarat 3).`
-                        : `Secara umum untuk a ≠ ±b, didapat det(A + B) = a² − b² ≠ 0 sehingga <strong>A + B ∉ D</strong> (Syarat 3 gagal).`,
-                    `Jadi, <span class="vec-formula-highlight">D BUKAN merupakan subruang dari M₂ₓ₂</span> karena tidak tertutup terhadap operasi penjumlahan.`
+                        ? `Syarat 1 dan 2 terpenuhi, tetapi pada Syarat 3 didapat <strong>det(A + B) = ${detSum.toMathDisplayHtml()} ≠ 0</strong> sehingga <strong>A + B ∉ D</strong> (tidak tertutup terhadap penjumlahan).`
+                        : `Secara umum untuk a ≠ ±b, didapat det(A + B) = a² − b² ≠ 0 sehingga <strong>A + B ∉ D</strong> (tidak tertutup terhadap penjumlahan).`,
+                    `Jadi, <span class="vec-formula-highlight vec-formula-highlight--danger">D bukan merupakan subruang dari M₂ₓ₂</span>.`
                 ],
                 note: sumFails
                     ? null
@@ -1255,8 +1257,8 @@
                 ],
                 ditanyaLines: [`Apakah himpunan bidang W merupakan <strong>subruang</strong> dari R³?`],
                 kesimpulanLines: [
-                    `Seluruh ke-4 syarat subruang (memuat 0̄, subhimpunan R³, tertutup penjumlahan ū + v̄ ∈ W, dan tertutup perkalian skalar kū ∈ W) <strong>terpenuhi</strong>.`,
-                    `Jadi, <span class="vec-formula-highlight">W merupakan Subruang dari R³</span>.`
+                    `Keempat syarat subruang (memuat 0̄, subhimpunan R³, tertutup penjumlahan, dan tertutup perkalian skalar) semuanya terpenuhi.`,
+                    `Jadi, <span class="vec-formula-highlight">W merupakan subruang dari R³</span>.`
                 ],
                 checks: [
                     {
@@ -1335,9 +1337,9 @@
             ditanyaLines: [`Periksa apakah himpunan W merupakan <strong>subruang</strong> dari R³.`],
             kesimpulanLines: [
                 isAllZeroCoef
-                    ? `Persamaan 0 = ${d.toMathDisplayHtml()} tidak memiliki solusi sehingga W = ∅ (gagal pada Syarat 1, pemeriksaan dihentikan).`
-                    : `Vektor nol 0̄ = (0, 0, 0) tidak berada di W (0 ≠ ${d.toMathDisplayHtml()}), sehingga Syarat 1 gagal dan pemeriksaan dihentikan.`,
-                `Jadi, <span class="vec-formula-highlight">W BUKAN merupakan subruang dari R³</span>.`
+                    ? `Syarat 1 gagal karena persamaan 0 = ${d.toMathDisplayHtml()} tidak mempunyai solusi sehingga W = ∅.`
+                    : `Syarat 1 gagal karena vektor nol 0̄ = (0, 0, 0) tidak memenuhi persamaan bidang (0 ≠ ${d.toMathDisplayHtml()}), sehingga 0̄ ∉ W.`,
+                `Jadi, <span class="vec-formula-highlight vec-formula-highlight--danger">W bukan merupakan subruang dari R³</span>.`
             ],
             checks: [
                 {
@@ -1547,6 +1549,7 @@
             lcDim: 3,
             lcCount: 2,
             siSpace: "rn", // rn | m22
+            siSetName: "S", // S | M | H
             siDim: 3,
             siCount: 3,
             sbTask: "col_row_rank", // col_row_rank | null_space
@@ -1578,6 +1581,7 @@
         const lcDimPills = Array.from(section.querySelectorAll(".vs-lc-dim-pill"));
         const lcCountPills = Array.from(section.querySelectorAll(".vs-lc-count-pill"));
         const siSpacePills = Array.from(section.querySelectorAll(".vs-si-space-pill"));
+        const siSetPills = Array.from(section.querySelectorAll(".vs-si-set-pill"));
         const siDimPills = Array.from(section.querySelectorAll(".vs-si-dim-pill"));
         const siCountPills = Array.from(section.querySelectorAll(".vs-si-count-pill"));
         const sbTaskPills = Array.from(section.querySelectorAll(".vs-sb-task-pill"));
@@ -1775,19 +1779,29 @@
 
             if (state.siSpace === "m22") {
                 if (rnControls) rnControls.classList.add("hidden");
-                const mats = customData || [
-                    [3, 6, 3, -6],
-                    [0, -1, -1, 0],
-                    [0, -8, -12, -4],
-                    [1, 0, -1, 2]
-                ];
+                const itemPrefix = state.siSetName === "H" ? "H" : "M";
+                const defaultMats =
+                    state.siSetName === "H"
+                        ? [
+                              [1, 2, 1, 1],
+                              [1, 0, 0, 1],
+                              [0, 0, 0, 1],
+                              [0, 2, 1, 3]
+                          ]
+                        : [
+                              [3, 6, 3, -6],
+                              [0, -1, -1, 0],
+                              [0, -8, -12, -4],
+                              [1, 0, -1, 2]
+                          ];
+                const mats = customData || defaultMats;
                 host.className = "vs-mat2-grid-wrap";
                 host.innerHTML = mats
                     .map(
                         (mVals, mi) => `
           <div class="vs-vector-box">
             <div class="vs-vector-box-title">
-              <span>Matriks M<sub>${mi + 1}</sub></span>
+              <span>Matriks ${itemPrefix}<sub>${mi + 1}</sub></span>
               <span class="vs-vector-badge">2×2</span>
             </div>
             <div class="vs-mat2-cells">
@@ -2206,9 +2220,9 @@
                 penyelesaianHtml: `<div class="obe-steps-container">${eucStepsHtml}</div>${plot3DHtml}`,
                 kesimpulanTitle: `Kesimpulan Panjang &amp; Jarak di R<sup>${n}</sup>`,
                 kesimpulanLines: [
-                    `Jadi, berdasarkan perhitungan di atas diperoleh:`,
-                    `• Panjang vektor: <strong>‖ū‖ = ${res.normU.html}</strong>${decHint(res.normU)} dan <strong>‖v̄‖ = ${res.normV.html}</strong>${decHint(res.normV)}`,
-                    `• Jarak kedua vektor: <span class="vec-formula-highlight">d(ū, v̄) = ${res.distance.html}${decHint(res.distance)}</span>`
+                    `Dari perhitungan di atas diperoleh:`,
+                    `1. Panjang vektor: <strong>‖ū‖ = ${res.normU.html}</strong>${decHint(res.normU)} dan <strong>‖v̄‖ = ${res.normV.html}</strong>${decHint(res.normV)}.`,
+                    `2. Jarak kedua vektor: <span class="vec-formula-highlight">d(ū, v̄) = ${res.distance.html}${decHint(res.distance)}</span>.`
                 ],
                 verdictHtml: eucVerdictHtml
             });
@@ -2259,8 +2273,8 @@
                 const isolatedExpr = formatLinearExprFromCoeffs(res.isolatedCoeffs, vLabels);
 
                 kesimpulanLines = [
-                    `Dari hasil OBE terdapat variabel bebas (SPL homogen memiliki solusi tak hingga banyak / non-trivial), sehingga diperoleh hubungan ${homRelExpr} = 0̄.`,
-                    `Jadi, bentuk kombinasi linearnya adalah: <span class="vec-formula-highlight">${isolatedVecLabel} = ${isolatedExpr}</span>.`
+                    `Dari hasil OBE terdapat variabel bebas sehingga diperoleh hubungan ${homRelExpr} = 0̄.`,
+                    `Jadi, bentuk kombinasi linearnya adalah <span class="vec-formula-highlight">${isolatedVecLabel} = ${isolatedExpr}</span>.`
                 ];
 
                 verdictHtml = `
@@ -2275,8 +2289,8 @@
         `;
             } else {
                 kesimpulanLines = [
-                    `Dari hasil OBE hanya diperoleh solusi tunggal (trivial), yaitu ${kLabels.map((kl) => `${kl} = 0`).join(", ")}, sehingga himpunan vektor saling bebas linear.`,
-                    `Jadi, tidak terdapat bentuk kombinasi linear nontrivial di antara ${vLabels.join(", ")}.`
+                    `Dari hasil OBE diperoleh solusi tunggal, yaitu ${kLabels.map((kl) => `${kl} = 0`).join(", ")}, sehingga vektor-vektor tersebut saling bebas linear.`,
+                    `Jadi, <span class="vec-formula-highlight vec-formula-highlight--danger">tidak ada bentuk kombinasi linear</span> di antara ${vLabels.join(", ")}.`
                 ];
 
                 verdictHtml = `
@@ -2383,8 +2397,8 @@
                 const scalarAssignments = res.scalars.map((s, i) => `k<sub>${i + 1}</sub> = <strong>${s.toMathDisplayHtml()}</strong>`);
 
                 kesimpulanLines = [
-                    `Karena SPL konsisten dan memiliki solusi (${scalarAssignments.join(", ")}), maka vektor <strong>c̄ merupakan kombinasi linear</strong> dari ${vLabels.join(", ")}.`,
-                    `Jadi, dapat dituliskan: <span class="vec-formula-highlight">c̄ = ${combExpr}</span>.`
+                    `Dari hasil OBE diperoleh ${scalarAssignments.join(", ")}, sehingga SPL konsisten.`,
+                    `Jadi, <strong>c̄ merupakan kombinasi linear</strong> dari ${vLabels.join(", ")} dengan bentuk <span class="vec-formula-highlight">c̄ = ${combExpr}</span>.`
                 ];
 
                 verdictHtml = `
@@ -2401,8 +2415,8 @@
                 const badRhs = res.rrefRes.rref[res.inconsistentRow][k].toMathDisplayHtml();
 
                 kesimpulanLines = [
-                    `Baris ${res.inconsistentRow + 1} pada hasil OBE menunjukkan kontradiksi <strong>0 = ${badRhs}</strong>, sehingga SPL tidak konsisten (tidak ada skalar ${kLabels.join(", ")} yang memenuhi).`,
-                    `Jadi, <span class="vec-formula-highlight">c̄ BUKAN merupakan kombinasi linear dari ${vLabels.join(", ")}</span>.`
+                    `Pada baris ke-${res.inconsistentRow + 1} hasil OBE didapat <strong>0 = ${badRhs}</strong> (kontradiksi, tidak ada nilai ${kLabels.join(", ")} yang memenuhi).`,
+                    `Jadi, <span class="vec-formula-highlight vec-formula-highlight--danger">c̄ bukan merupakan kombinasi linear dari ${vLabels.join(", ")}</span>.`
                 ];
 
                 verdictHtml = `
@@ -2476,15 +2490,17 @@
 
             const res = taskMode === "indep" ? null : analyzeSpanAndIndependence(vecs, { isMatrix2x2: isM22 });
             const vectors = res ? res.vectors : vecs.map((vec) => vec.map(toFracSafe));
-            const spaceLabel = isM22 ? "M₂ₓ₂" : `R<sup>${n}</sup>`;
-            const setLabel = isM22 ? "M" : "S";
+            const setLabel = state.siSetName || (isM22 ? "M" : "S");
+            const itemPrefix = setLabel === "H" ? "H" : "M";
+            const spaceLabel = isM22 ? (setLabel === "H" ? "M₂₂" : "M₂ₓ₂") : `R<sup>${n}</sup>`;
+            const spaceHtmlLabel = setLabel === "H" ? "M<sub>22</sub>" : "M<sub>2×2</sub>";
             const kLabels = Array.from({ length: k }, (_, i) => `k<sub>${i + 1}</sub>`);
             const coeffMat = Array.from({ length: n }, (_, r) => vectors.map((v) => v[r]));
 
             const diketahuiItems = isM22
                 ? [
-                      `Ruang vektor: <strong>M<sub>2×2</sub></strong> (matriks berordo 2×2).`,
-                      `Himpunan matriks: ${setLabel} = { ${vectors.map((v, i) => renderSmallMatrix2x2Html(v, `M<sub>${i + 1}</sub>`)).join(" , ")} }`
+                      `Ruang vektor: <strong>${spaceHtmlLabel}</strong> (matriks berordo 2×2).`,
+                      `Himpunan matriks: ${setLabel} = { ${vectors.map((v, i) => renderSmallMatrix2x2Html(v, `${itemPrefix}<sub>${i + 1}</sub>`)).join(" , ")} }`
                   ]
                 : [
                       `Ruang vektor: <strong>R<sup>${n}</sup></strong>`,
@@ -2505,8 +2521,8 @@
                     return [
                         renderStepCardHtml({
                             badge: "Tahap 1A",
-                            title: "Tulis Kombinasi Linear Matriks Sembarang di M₂ₓ₂",
-                            desc: "Ambil matriks sembarang berukuran 2×2 lalu nyatakan sebagai kombinasi linear dari M₁, M₂, M₃, M₄:",
+                            title: `Tulis Kombinasi Linear Matriks Sembarang di ${spaceLabel}`,
+                            desc: `Ambil matriks sembarang berukuran 2×2 lalu nyatakan sebagai kombinasi linear dari ${itemPrefix}₁, ${itemPrefix}₂, ${itemPrefix}₃, ${itemPrefix}₄:`,
                             bodyLines: [
                                 `${matComboExpr} = ${renderSmallMatrix2x2Html(["a", "b", "c", "d"])}`,
                                 `${renderSmallMatrix2x2Html(combinedCells)} = ${renderSmallMatrix2x2Html(["a", "b", "c", "d"])}`
@@ -2562,13 +2578,13 @@
                 const setupStepsHtml = buildArbitrarySetupHtml();
                 const kesimpulanLines = res.spansSpace
                     ? [
-                          `Dari hasil OBE tidak terdapat baris nol yang membatasi unsur sembarang (${res.varLabels.join(", ")}), sehingga SPL selalu konsisten.`,
+                          `Dari hasil OBE, SPL selalu mempunyai solusi (konsisten) untuk setiap nilai ${res.varLabels.join(", ")}.`,
                           `Jadi, <span class="vec-formula-highlight">himpunan ${setLabel} membangun ${spaceLabel}</span>.`
                       ]
                     : [
-                          `Dari hasil OBE, agar SPL konsisten haruslah <strong>${res.spanConstraints.join(" dan ")}</strong>.`,
-                          `Ini kontradiksi dengan pengambilan ${isM22 ? "matriks" : "vektor"} sembarang (unsur-unsurnya bebas, tak bersyarat).`,
-                          `Jadi, <span class="vec-formula-highlight">himpunan ${setLabel} tidak membangun ${spaceLabel}</span>.`
+                          `Agar SPL konsisten, haruslah <strong>${res.spanConstraints.join(" dan ")}</strong>.`,
+                          `Hal ini bertentangan dengan pengambilan ${isM22 ? "matriks" : "vektor"} sembarang yang unsur-unsurnya bebas (tak bersyarat).`,
+                          `Jadi, <span class="vec-formula-highlight vec-formula-highlight--danger">himpunan ${setLabel} tidak membangun ${spaceLabel}</span>.`
                       ];
 
                 const verdictHtml = `
@@ -2626,7 +2642,7 @@
                     ? [
                           renderStepCardHtml({
                               badge: "Tahap 1A",
-                              title: "Tulis Persamaan Homogen di M₂ₓ₂",
+                              title: `Tulis Persamaan Homogen di ${spaceLabel}`,
                               desc: "Susun kombinasi linear matriks sama dengan matriks nol O:",
                               bodyLines: [
                                   `${vectors.map((v, i) => `k<sub>${i + 1}</sub>${renderSmallMatrix2x2Html(v)}`).join(" + ")} = ${renderSmallMatrix2x2Html([0, 0, 0, 0])}`
@@ -2679,12 +2695,12 @@
                 const trivialAssignText = kLabels.map((kl) => `${kl} = 0`).join(", ");
                 const kesimpulanLines = isIndependent
                     ? [
-                          `Dengan demikian, dari hasil OBE diperoleh solusi tunggal (trivial), yaitu <strong>${trivialAssignText}</strong>.`,
+                          `Dari hasil OBE diperoleh solusi tunggal, yaitu <strong>${trivialAssignText}</strong>.`,
                           `Jadi, <span class="vec-formula-highlight">himpunan ${setLabel} saling bebas linear di ${spaceLabel}</span>.`
                       ]
                     : [
-                          `Dari hasil OBE terdapat kolom tanpa 1 utama (variabel bebas), sehingga ${kLabels.join(", ")} memiliki <strong>solusi tak hingga banyak</strong> (tidak tunggal).`,
-                          `Jadi, <span class="vec-formula-highlight">himpunan ${setLabel} bergantung linear di ${spaceLabel}</span>.`
+                          `Dari hasil OBE terdapat variabel bebas, sehingga ${kLabels.join(", ")} mempunyai <strong>banyak solusi (tidak tunggal)</strong>.`,
+                          `Jadi, <span class="vec-formula-highlight vec-formula-highlight--danger">himpunan ${setLabel} bergantung linear (tidak bebas linear) di ${spaceLabel}</span>.`
                       ];
 
                 const verdictHtml = `
@@ -2755,6 +2771,15 @@
                             `det(MK) = ${signPrefix}${diagProd} = <span class="vec-formula-highlight">${res.detVal.toMathDisplayHtml()}</span>`
                         ]
                     });
+                } else {
+                    detSummaryCard = renderStepCardHtml({
+                        badge: "Hasil det",
+                        title: "Hitung Determinan Matriks Koefisien det(MK)",
+                        desc: "Karena terdapat kolom tanpa pivot tak nol sehingga terbentuk baris nol pada matriks segitiga atas:",
+                        bodyLines: [
+                            `det(MK) = <span class="vec-formula-highlight">0</span>`
+                        ]
+                    });
                 }
 
                 stage2Html = renderSubphaseGroupHtml(
@@ -2784,22 +2809,27 @@
                       )
                     : "";
 
+            const zeroVarAssigns = res.varLabels.map((v) => `${v} = 0`).join(", ");
             const kesimpulanLines =
                 res.detVal !== null
                     ? !res.detVal.isZero()
                         ? [
-                              `• <strong>det(MK) = ${res.detVal.toMathDisplayHtml()} ≠ 0</strong> ⇒ SPL memiliki solusi untuk setiap (${res.varLabels.join(", ")}), jadi <strong>${setLabel} membangun ${spaceLabel}</strong>.`,
-                              `• Ketika (${res.varLabels.join(", ")}) = 0, <strong>det(MK) ≠ 0</strong> ⇒ SPL homogen punya solusi tunggal, jadi <strong>${setLabel} bebas linear</strong>.`,
+                              `Karena diperoleh <strong>det(MK) = ${res.detVal.toMathDisplayHtml()} ≠ 0</strong>, maka:`,
+                              `1. SPL mempunyai solusi untuk setiap nilai ${res.varLabels.join(", ")}, sehingga <strong>${setLabel} membangun ${spaceLabel}</strong>.`,
+                              `2. Ketika ${zeroVarAssigns}, SPL homogen hanya mempunyai solusi tunggal (nol), sehingga <strong>${setLabel} bebas linear</strong>.`,
                               `Jadi, karena ${setLabel} membangun dan bebas linear, <span class="vec-formula-highlight">himpunan ${setLabel} merupakan basis bagi ${spaceLabel}</span>.`
                           ]
                         : [
-                              `Diperoleh <strong>det(MK) = 0</strong>, sehingga SPL tidak konsisten untuk setiap unsur sembarang (tidak membangun) dan SPL homogen memiliki solusi tak tunggal (bergantung linear).`,
-                              `Jadi, <span class="vec-formula-highlight">himpunan ${setLabel} bukan merupakan basis bagi ${spaceLabel}</span>.`
+                              `Karena diperoleh <strong>det(MK) = 0</strong>, maka:`,
+                              `1. SPL tidak selalu mempunyai solusi untuk setiap nilai ${res.varLabels.join(", ")}, sehingga <strong>${setLabel} tidak membangun ${spaceLabel}</strong>.`,
+                              `2. Ketika ${zeroVarAssigns}, SPL homogen mempunyai banyak solusi (tidak tunggal), sehingga <strong>${setLabel} tidak bebas linear (bergantung linear)</strong>.`,
+                              `Jadi, karena ${setLabel} tidak membangun dan tidak bebas linear, <span class="vec-formula-highlight vec-formula-highlight--danger">himpunan ${setLabel} bukan merupakan basis bagi ${spaceLabel}</span>.`
                           ]
                     : [
-                          `• <strong>Syarat Membangun:</strong> ${res.spansSpace ? `terpenuhi (rank = ${res.rrefRes.rank} = dimensi ${n}).` : `gagal (rank = ${res.rrefRes.rank} < dimensi ${n}).`}`,
-                          `• <strong>Syarat Bebas Linear:</strong> ${res.isIndependent ? `terpenuhi (rank = ${res.rrefRes.rank} = ${k} vektor).` : `gagal (rank = ${res.rrefRes.rank} < ${k} vektor).`}`,
-                          `Jadi, <span class="vec-formula-highlight">himpunan ${setLabel} ${res.isBasis ? "merupakan basis" : "bukan merupakan basis"} bagi ${spaceLabel}</span>.`
+                          `Dari hasil OBE diperoleh <strong>rank = ${res.rrefRes.rank}</strong>:`,
+                          `1. ${res.spansSpace ? `Rank = ${res.rrefRes.rank} sama dengan dimensi ruang (${n}), sehingga <strong>${setLabel} membangun ${spaceLabel}</strong>.` : `Rank = ${res.rrefRes.rank} lebih kecil dari dimensi ruang (${n}), sehingga <strong>${setLabel} tidak membangun ${spaceLabel}</strong>.`}`,
+                          `2. ${res.isIndependent ? `Rank = ${res.rrefRes.rank} sama dengan jumlah vektor (${k}), sehingga <strong>${setLabel} bebas linear</strong>.` : `Rank = ${res.rrefRes.rank} lebih kecil dari jumlah vektor (${k}), sehingga <strong>${setLabel} tidak bebas linear (bergantung linear)</strong>.`}`,
+                          `Jadi, <span class="vec-formula-highlight${res.isBasis ? "" : " vec-formula-highlight--danger"}">himpunan ${setLabel} ${res.isBasis ? "merupakan basis" : "bukan merupakan basis"} bagi ${spaceLabel}</span>.`
                       ];
 
             const verdictHtml = `
@@ -2947,9 +2977,9 @@
                     ].join(""),
                     kesimpulanTitle: `Kesimpulan Basis Ruang Solusi & Nulitas`,
                     kesimpulanLines: [
-                        `Jadi, dari hasil OBE pada SPL homogen tersebut diperoleh:`,
-                        `• <strong>Basis Ruang Solusi</strong> = ${nullBasisHtml}`,
-                        `• Dimensi basis ruang solusi adalah <span class="vec-formula-highlight">Nulitas = ${res.nullity}</span>.`
+                        `Dari hasil OBE pada SPL homogen tersebut diperoleh:`,
+                        `1. <strong>Basis Ruang Solusi</strong> = ${nullBasisHtml}`,
+                        `2. Jadi, <span class="vec-formula-highlight">Nulitas = ${res.nullity}</span> (terdapat ${res.nullity} vektor basis ruang solusi).`
                     ],
                     verdictHtml: sbVerdictHtml,
                     extraSummaryHtml: sbMetricsHtml
@@ -3056,10 +3086,10 @@
                 ].join(""),
                 kesimpulanTitle: `Kesimpulan Basis Ruang Kolom, Ruang Baris & Rank (${m}×${n})`,
                 kesimpulanLines: [
-                    `Jadi, untuk matriks A berukuran ${m} × ${n} tersebut diperoleh:`,
-                    `• <strong>Basis Ruang Kolom</strong> = ${colBasisHtml}`,
-                    `• <strong>Basis Ruang Baris</strong> = ${rowBasisOrigHtml}`,
-                    `• Dimensi basis ruang baris = ruang kolom, sehingga <span class="vec-formula-highlight">Rank(A) = ${res.rank}</span>.`
+                    `Dari hasil OBE pada matriks A dan Aᵀ berukuran ${m} × ${n} diperoleh:`,
+                    `1. <strong>Basis Ruang Kolom</strong> = ${colBasisHtml}`,
+                    `2. <strong>Basis Ruang Baris</strong> = ${rowBasisOrigHtml}`,
+                    `3. Jadi, <span class="vec-formula-highlight">Rank(A) = ${res.rank}</span>.`
                 ],
                 verdictHtml: sbVerdictHtml,
                 extraSummaryHtml: sbMetricsHtml
@@ -3274,9 +3304,11 @@
             } else if (presetId === "span_fail") {
                 setMode("span");
                 state.siSpace = "rn";
+                state.siSetName = "S";
                 state.siDim = 3;
                 state.siCount = 3;
                 updateActivePills(siSpacePills, "space", "rn");
+                updateActivePills(siSetPills, "setname", "S");
                 updateActivePills(siDimPills, "dim", 3);
                 updateActivePills(siCountPills, "count", 3);
                 renderSpanIndepInputs([
@@ -3288,9 +3320,11 @@
             } else if (presetId === "dep_r3") {
                 setMode("indep");
                 state.siSpace = "rn";
+                state.siSetName = "S";
                 state.siDim = 3;
                 state.siCount = 3;
                 updateActivePills(siSpacePills, "space", "rn");
+                updateActivePills(siSetPills, "setname", "S");
                 updateActivePills(siDimPills, "dim", 3);
                 updateActivePills(siCountPills, "count", 3);
                 renderSpanIndepInputs([
@@ -3302,7 +3336,9 @@
             } else if (presetId === "basis_m22") {
                 setMode("basis");
                 state.siSpace = "m22";
+                state.siSetName = "M";
                 updateActivePills(siSpacePills, "space", "m22");
+                updateActivePills(siSetPills, "setname", "M");
                 renderSpanIndepInputs([
                     [3, 6, 3, -6],
                     [0, -1, -1, 0],
@@ -3313,7 +3349,9 @@
             } else if (presetId === "quiz_m22") {
                 setMode("basis");
                 state.siSpace = "m22";
+                state.siSetName = "H";
                 updateActivePills(siSpacePills, "space", "m22");
+                updateActivePills(siSetPills, "setname", "H");
                 renderSpanIndepInputs([
                     [1, 2, 1, 1],
                     [1, 0, 0, 1],
@@ -3324,9 +3362,11 @@
             } else if (presetId === "basis_ijk") {
                 setMode("basis");
                 state.siSpace = "rn";
+                state.siSetName = "S";
                 state.siDim = 3;
                 state.siCount = 3;
                 updateActivePills(siSpacePills, "space", "rn");
+                updateActivePills(siSetPills, "setname", "S");
                 updateActivePills(siDimPills, "dim", 3);
                 updateActivePills(siCountPills, "count", 3);
                 renderSpanIndepInputs([
@@ -3438,7 +3478,49 @@
             btn.addEventListener("click", () => {
                 state.siSpace = btn.dataset.space;
                 updateActivePills(siSpacePills, "space", state.siSpace);
+                if (state.siSpace === "m22" && state.siSetName === "S") {
+                    state.siSetName = "M";
+                } else if (state.siSpace === "rn" && state.siSetName !== "S") {
+                    state.siSetName = "S";
+                }
+                updateActivePills(siSetPills, "setname", state.siSetName);
                 renderSpanIndepInputs();
+                if (resultArea) resultArea.classList.add("hidden");
+            });
+        });
+
+        siSetPills.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const prevSet = state.siSetName;
+                state.siSetName = btn.dataset.setname || "S";
+                updateActivePills(siSetPills, "setname", state.siSetName);
+
+                const host = document.getElementById("vs-si-inputs-host");
+                let preserved = null;
+                if (host) {
+                    const inputs = Array.from(host.querySelectorAll("input.vs-num-input"));
+                    const expectedLen = state.siSpace === "m22" ? 16 : state.siDim * state.siCount;
+                    if (inputs.length === expectedLen) {
+                        const chunkSize = state.siSpace === "m22" ? 4 : state.siDim;
+                        const currentVals = inputs.map((inp) => inp.value.trim());
+                        const defaultM = ["3", "6", "3", "-6", "0", "-1", "-1", "0", "0", "-8", "-12", "-4", "1", "0", "-1", "2"];
+                        const defaultH = ["1", "2", "1", "1", "1", "0", "0", "1", "0", "0", "0", "1", "0", "2", "1", "3"];
+                        const isStillPrevDefault =
+                            state.siSpace === "m22" &&
+                            ((prevSet === "M" && state.siSetName === "H" && currentVals.every((v, idx) => v === defaultM[idx])) ||
+                                (prevSet === "H" && state.siSetName === "M" && currentVals.every((v, idx) => v === defaultH[idx])));
+                        if (!isStillPrevDefault) {
+                            preserved = [];
+                            for (let i = 0; i < inputs.length; i += chunkSize) {
+                                preserved.push(inputs.slice(i, i + chunkSize).map((inp) => inp.value));
+                            }
+                        }
+                    }
+                }
+                renderSpanIndepInputs(preserved);
+                if (resultArea && !resultArea.classList.contains("hidden")) {
+                    computeActiveMode();
+                }
             });
         });
 

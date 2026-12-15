@@ -271,7 +271,7 @@
                 `Tentukan vektor hasil <strong>r = ${exprTitle}</strong> dalam bentuk vektor kolom, baris, dan basis satuan.`
             ],
             kesimpulanLines: [
-                `Jadi, hasil operasi <strong>${exprTitle}</strong> adalah <span class="vec-formula-highlight">${renderRowVectorHtml(result)}</span> atau <strong>${renderBasisHtml(result)}</strong>.`
+                `Jadi, hasil dari <strong>${exprTitle}</strong> adalah <span class="vec-formula-highlight">${renderRowVectorHtml(result)}</span> atau <strong>${renderBasisHtml(result)}</strong>.`
             ],
             summaryTitle: `Hasil ${exprTitle}`,
             summaryValueHtml: `${renderRowVectorHtml(result)} <span class="vec-summary-sub">atau ${renderBasisHtml(result)}</span>`,
@@ -346,7 +346,7 @@
       `,
             ditanyaLines: [`Tentukan besar / panjang vektor <strong>|v|</strong> dalam bentuk akar eksak paling sederhana.`],
             kesimpulanLines: [
-                `Jadi, besar / panjang vektor v = ${renderRowVectorHtml(v)} adalah <span class="vec-formula-highlight">|v| = ${simplified.html}</span>${decBadge}.`
+                `Jadi, panjang vektor v = ${renderRowVectorHtml(v)} adalah <span class="vec-formula-highlight">|v| = ${simplified.html}</span>${decBadge}.`
             ],
             summaryTitle: "Besar / Panjang Vektor |v|",
             summaryValueHtml: `<strong>|v| = ${simplified.html}</strong>${!simplified.isExactRational ? ` <span class="vec-summary-sub">(≈ ${simplified.decimal.toFixed(4)})</span>` : ""}`,
@@ -667,13 +667,12 @@
             ditanyaLines: [
                 `Tentukan nilai variabel yang memenuhi kesamaan vektor <strong>p = q</strong>${targetResult ? `, lalu hitung nilai <strong>${escapeHtml(targetResult.expr)}</strong>` : ""}.`
             ],
-            kesimpulanLines: [
-                `Jadi, dari kesamaan p = q diperoleh ${varPlainSummary}${
-                    targetResult
-                        ? `, sehingga nilai <span class="vec-formula-highlight">${escapeHtml(targetResult.expr)} = ${targetResult.mixedHtml || targetResult.value.toMathDisplayHtml()}</span>`
-                        : ""
-                }.`
-            ],
+            kesimpulanLines: targetResult
+                ? [
+                      `Dari kesamaan vektor p = q, diperoleh ${varPlainSummary}.`,
+                      `Jadi, nilai <span class="vec-formula-highlight">${escapeHtml(targetResult.expr)} = ${targetResult.mixedHtml || targetResult.value.toMathDisplayHtml()}</span>.`
+                  ]
+                : [`Jadi, dari kesamaan vektor p = q diperoleh <span class="vec-formula-highlight">${varPlainSummary}</span>.`],
             summaryTitle: "Solusi Kesamaan Vektor",
             summaryValueHtml: summaryHtml,
             steps,
