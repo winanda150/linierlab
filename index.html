@@ -368,11 +368,6 @@
                 <span class="roadmap-item-sub">Penjumlahan, pengurangan, skalar, perkalian</span>
               </div>
               <div class="roadmap-item">
-                <span class="roadmap-badge roadmap-badge--ready">Tersedia</span>
-                <span class="roadmap-item-title">Ruang Vektor, Subruang, Basis &amp; Rank</span>
-                <span class="roadmap-item-sub">Euclides Rⁿ, kombinasi linear, bebas linear, rank &amp; nulitas</span>
-              </div>
-              <div class="roadmap-item">
                 <span class="roadmap-badge roadmap-badge--next">Berikutnya</span>
                 <span class="roadmap-item-title">Determinan &amp; Invers Matriks</span>
                 <span class="roadmap-item-sub">Kofaktor, adjoin, dan invers OBE penuh</span>
@@ -386,6 +381,11 @@
                 <span class="roadmap-badge roadmap-badge--ready">Tersedia</span>
                 <span class="roadmap-item-title">Vektor R² &amp; R³</span>
                 <span class="roadmap-item-sub">Notasi, panjang, dua titik, kesamaan, grafik</span>
+              </div>
+              <div class="roadmap-item">
+                <span class="roadmap-badge roadmap-badge--ready">Tersedia</span>
+                <span class="roadmap-item-title">Ruang Vektor, Subruang, Basis &amp; Rank</span>
+                <span class="roadmap-item-sub">Euclides Rⁿ, kombinasi linear, bebas linear, rank &amp; nulitas</span>
               </div>
             </div>
           </div>
@@ -589,7 +589,7 @@
               </summary>
               <div class="guide-disclosure-body">
                 <div><strong>1. Penjumlahan &amp; Pengurangan:</strong> Hanya dapat dilakukan jika ordo kedua matriks sama persis (m × n), serta mendukung kombinasi pengali skalar <code>k₁A ± k₂B</code>.</div>
-                <div><strong>2. Perkalian Skalar &amp; Transpose:</strong> <code>kA</code> mengalikan setiap elemen dengan skalar <code>k</code>; <code>Aᵀ</code> menukar baris ke-i menjadi kolom ke-i (ordo m×n menjadi n×m) sekaligus memeriksa sifat simetri jika bujursangkar.</div>
+                <div><strong>2. Perkalian Skalar &amp; Transpose:</strong> <code>kA</code> mengalikan setiap elemen dengan skalar <code>k</code>; <code>Aᵀ</code> menukar baris ke-i menjadi kolom ke-i (ordo m×n menjadi n×m).</div>
                 <div><strong>3. Perkalian Matriks:</strong> Matriks A (p × q) dapat dikalikan dengan B (m × n) jika jumlah kolom A sama dengan jumlah baris B (q = m), menghasilkan ordo (p × n).</div>
                 <div><strong>4. Format Angka:</strong> Mendukung bilangan bulat, negatif, desimal (<code>0.5</code>), dan pecahan eksak (<code>1/2</code>, <code>-3/4</code>).</div>
               </div>
@@ -940,7 +940,7 @@
               <div class="vs-roadmap-grid">
                 <div class="vs-roadmap-card">
                   <strong>1. Euclides (Rⁿ)</strong>
-                  <span>Hitung ū + v̄, k·ū, perkalian titik (ū • v̄), panjang vektor ‖ū‖, dan jarak d(ū, v̄) dalam akar eksak (+ grafik 3D di R³).</span>
+                  <span>Pilih operasi Euclides secara terpisah: Panjang &amp; Jarak (hal. 6), Penjumlahan (ū + v̄), Perkalian Skalar (kū), atau Perkalian Titik (ū • v̄).</span>
                 </div>
                 <div class="vs-roadmap-card">
                   <strong>2. Kombinasi Linear</strong>
@@ -982,9 +982,18 @@
                   <button type="button" class="option-pill vs-euc-dim-pill" data-dim="5" aria-pressed="false">R⁵</button>
                 </div>
               </div>
-              <p class="vs-panel-sub">Menghitung penjumlahan (ū + v̄), perkalian skalar (k·ū), perkalian titik (ū • v̄), panjang vektor ‖ū‖ &amp; ‖v̄‖, dan jarak d(ū, v̄) = ‖ū − v̄‖ dalam bentuk akar eksak.</p>
+              <div class="control-row">
+                <span class="control-label">Topik Euclides:</span>
+                <div class="pill-group" role="group" aria-label="Topik Ruang Euclides">
+                  <button type="button" class="option-pill vs-euc-task-pill active" data-euctask="length_distance" aria-pressed="true">Panjang &amp; Jarak (Hal. 6)</button>
+                  <button type="button" class="option-pill vs-euc-task-pill" data-euctask="add" aria-pressed="false">Penjumlahan (ū + v̄)</button>
+                  <button type="button" class="option-pill vs-euc-task-pill" data-euctask="scalar" aria-pressed="false">Perkalian Skalar (kū)</button>
+                  <button type="button" class="option-pill vs-euc-task-pill" data-euctask="dot" aria-pressed="false">Perkalian Titik (ū • v̄)</button>
+                </div>
+              </div>
+              <p id="vs-euc-panel-sub" class="vs-panel-sub">Menentukan panjang vektor ‖ū‖ &amp; ‖v̄‖ serta jarak antara kedua vektor d(ū, v̄) = ‖ū − v̄‖ dalam bentuk akar eksak (hal. 5–6).</p>
               <div id="vs-euc-inputs-host" class="vs-vectors-grid"></div>
-              <div class="vs-scalar-bar">
+              <div id="vs-euc-scalar-bar" class="vs-scalar-bar hidden">
                 <label for="vs-euc-scalar-k" class="control-label">Skalar Riil k:</label>
                 <input type="text" id="vs-euc-scalar-k" class="vs-num-input vs-scalar-input" value="2" autocomplete="off" spellcheck="false">
                 <span class="vs-panel-sub">Mendukung bilangan bulat, negatif, desimal, dan pecahan (misal <code>1/2</code>).</span>

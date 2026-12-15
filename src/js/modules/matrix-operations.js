@@ -867,25 +867,10 @@
                     desc: escapeHtml(res.rule),
                     rawBodyHtml: `<div class="mat-steps-grid">${rowMapCards}</div>`
                 });
-                const blocks = [step1Card];
-                if (origRows === origCols) {
-                    blocks.push(
-                        renderStepCardHtml({
-                            badge: "Langkah 2",
-                            title: "Pemeriksaan Matriks Simetris (Aᵀ = A)",
-                            desc: "Untuk matriks bujursangkar, periksa apakah matriks transpose sama dengan matriks asalnya:",
-                            bodyLines: [
-                                res.isSymmetric
-                                    ? `Semua elemen ${exprLabel} sama persis dengan ${escapeHtml(res.labelMat)} (${exprLabel} = ${escapeHtml(res.labelMat)}) → <strong>Matriks Simetris</strong>.`
-                                    : `Terdapat elemen yang berbeda antara ${exprLabel} dan ${escapeHtml(res.labelMat)} (${exprLabel} ≠ ${escapeHtml(res.labelMat)}) → <strong>Bukan Matriks Simetris</strong>.`
-                            ]
-                        })
-                    );
-                }
                 const penyelesaianHtml = renderSubphaseGroupHtml(
                     "Tahap Transpose",
                     `Penentuan Transpose Matriks (${exprLabel})`,
-                    `<div class="obe-steps-container">${blocks.join("")}</div>`
+                    `<div class="obe-steps-container">${step1Card}</div>`
                 );
                 const verdictMatrixHtml = `
           <div class="mat-plain-section">
@@ -896,9 +881,7 @@
           </div>
         `;
                 const kesimpulanLines = [
-                    `Jadi, matriks transpose <strong>${exprLabel}</strong> berordo <strong>${escapeHtml(res.order)}</strong>${
-                        origRows === origCols ? (res.isSymmetric ? " dan bersifat <strong>simetris</strong> (Aᵀ = A)" : " (tidak simetris)") : ""
-                    }:`
+                    `Jadi, matriks transpose <strong>${exprLabel}</strong> berordo <strong>${escapeHtml(res.order)}</strong> adalah sebagai berikut:`
                 ];
                 showResult(
                     renderAcademicStructureHtml({

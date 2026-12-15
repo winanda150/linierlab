@@ -1142,7 +1142,6 @@
         if (caseId === "mat_det_zero") {
             const a = toFracSafe(params.a);
             const b = toFracSafe(params.b);
-            const k = toFracSafe(params.k);
             const zero = new Frac(0, 1);
 
             const matA = [a, b, zero, zero];
@@ -1166,7 +1165,7 @@
                 diketahuiLines: [
                     `Ruang vektor induk: <strong>V = M<sub>2×2</sub></strong>.`,
                     `Subhimpunan uji: <strong>D = { A ∈ M<sub>2×2</sub> | det(A) = 0 }</strong>.`,
-                    `Parameter contoh penyangkal: <strong>a = ${a.toMathDisplayHtml()}</strong>, <strong>b = ${b.toMathDisplayHtml()}</strong>, dan skalar <strong>k = ${k.toMathDisplayHtml()}</strong>, dengan ${renderSmallMatrix2x2Html(matA, "A")} dan ${renderSmallMatrix2x2Html(matB, "B")}.`
+                    `Parameter contoh penyangkal (pilih a ≠ b): <strong>a = ${a.toMathDisplayHtml()}</strong>, <strong>b = ${b.toMathDisplayHtml()}</strong>, dengan ${renderSmallMatrix2x2Html(matA, "A")} dan ${renderSmallMatrix2x2Html(matB, "B")}.`
                 ],
                 ditanyaLines: [`Periksa apakah himpunan D merupakan <strong>subruang</strong> dari ruang vektor M<sub>2×2</sub>.`],
                 kesimpulanLines: [
@@ -1177,7 +1176,7 @@
                 ],
                 note: sumFails
                     ? null
-                    : "Catatan: Anda memilih |a| = |b| sehingga kebetulan det(A+B) = 0. Untuk membuktikan bukan subruang cukup ada 1 contoh penyangkal dengan a ≠ ±b (misal a = 2, b = 1 ⇒ det(A+B) = 3 ≠ 0).",
+                    : "Catatan: Anda memilih |a| = |b| sehingga kebetulan det(A+B) = 0. Untuk membuktikan bukan subruang cukup pilih a ≠ ±b (misal a = 3, b = 1 ⇒ det(A+B) = 8 ≠ 0).",
                 checks: [
                     {
                         num: "Syarat 1",
@@ -1217,18 +1216,6 @@
                         desc: sumFails
                             ? `det(A) = 0 dan det(B) = 0, namun det(A + B) = ${detSum.toString()} ≠ 0 sehingga A + B ∉ D. Tidak tertutup terhadap penjumlahan!`
                             : `Secara umum untuk a ≠ ±b, det(A + B) = a² − b² ≠ 0 sehingga A + B ∉ D. Coba ubah nilai a ≠ ±b untuk melihat contoh penyangkal langsung.`
-                    },
-                    {
-                        num: "Syarat 4",
-                        name: "Tertutup Perkalian Skalar (kA ∈ D)",
-                        passed: true,
-                        mathHtml: `det(${k.toMathDisplayHtml()}A) = k²·det(A) = ${k.mul(k).toMathDisplayHtml()}·0 = 0`,
-                        steps: [
-                            `Kalikan A dengan skalar k = ${k.toMathDisplayHtml()}: kA = ${renderSmallMatrix2x2Html([k.mul(a), k.mul(b), zero, zero])}.`,
-                            `det(kA) = (${k.mul(a).toMathDisplayHtml()})(0) − (${k.mul(b).toMathDisplayHtml()})(0) = <strong>0</strong> (atau k²·det(A) = 0).`,
-                            `Perkalian skalar tertutup, namun karena <strong>Syarat 3 gagal</strong>, himpunan D tetap <strong>bukan subruang</strong>.`
-                        ],
-                        desc: "Perkalian skalar tetap menghasilkan determinan 0, tetapi karena Syarat 3 gagal, D tetap bukan subruang."
                     }
                 ]
             };
@@ -1332,21 +1319,8 @@
                 "Catatan: Anda memasukkan d = 0, sehingga bidang melewati titik asal (0, 0, 0) dan memenuhi seluruh 4 syarat subruang.";
             return originRes;
         }
-        const k = toFracSafe(params.k);
         const eqLabel = formatLinearExprFromCoeffs([p, q, r], ["x", "y", "z"]);
         const isAllZeroCoef = p.isZero() && q.isZero() && r.isZero();
-        const zero = new Frac(0, 1);
-
-        let sampleU = null;
-        if (!isAllZeroCoef) {
-            if (!p.isZero()) sampleU = [d.div(p), zero, zero];
-            else if (!q.isZero()) sampleU = [zero, d.div(q), zero];
-            else sampleU = [zero, zero, d.div(r)];
-        }
-        const sampleSum = sampleU ? sampleU.map((val) => val.add(val)) : null;
-        const sampleKU = sampleU ? sampleU.map((val) => k.mul(val)) : null;
-        const d2 = d.add(d);
-        const kd = k.mul(d);
 
         return {
             isSubspace: false,
@@ -1356,8 +1330,7 @@
                 : `Bidang tidak melalui titik asal: ${eqLabel} = ${d.toString()}`,
             diketahuiLines: [
                 `Ruang vektor induk: <strong>V = R³</strong>.`,
-                `Subhimpunan uji: <strong>W = { (x, y, z) ∈ R³ | ${eqLabel} = ${d.toMathDisplayHtml()} }</strong> dengan ruas kanan <strong>d = ${d.toMathDisplayHtml()} ≠ 0</strong>.`,
-                `Skalar uji: <strong>k = ${k.toMathDisplayHtml()}</strong>${sampleU ? `, vektor uji ū = ${renderRowVectorHtml(sampleU)}` : ""}.`
+                `Subhimpunan uji: <strong>W = { (x, y, z) ∈ R³ | ${eqLabel} = ${d.toMathDisplayHtml()} }</strong> dengan ruas kanan <strong>d = ${d.toMathDisplayHtml()} ≠ 0</strong>.`
             ],
             ditanyaLines: [`Periksa apakah himpunan W merupakan <strong>subruang</strong> dari R³.`],
             kesimpulanLines: [
@@ -1385,50 +1358,6 @@
                     desc: isAllZeroCoef
                         ? "Tidak ada satu pun vektor (x, y, z) yang memenuhi 0 = d (dengan d ≠ 0), sehingga W = ∅."
                         : "Vektor nol (0, 0, 0) tidak memenuhi persamaan karena ruas kanan d ≠ 0. Subruang wajib memuat vektor nol!"
-                },
-                {
-                    num: "Syarat 2",
-                    name: "Subhimpunan (W ⊆ R³)",
-                    passed: true,
-                    mathHtml: `W ⊆ R³`,
-                    steps: [`Setiap anggota W (jika ada) merupakan vektor 3 komponen riil, sehingga <strong>W ⊆ R³</strong>.`],
-                    desc: "W merupakan himpunan bagian dari R³."
-                },
-                {
-                    num: "Syarat 3",
-                    name: "Tertutup Penjumlahan (ū + v̄ ∈ W)",
-                    passed: false,
-                    mathHtml: isAllZeroCoef
-                        ? "W = ∅ (tidak ada unsur untuk dijumlahkan)"
-                        : `ū + v̄ = ${renderRowVectorHtml(sampleSum)} ⇒ hasil substitusi = ${d2.toMathDisplayHtml()} ≠ ${d.toMathDisplayHtml()}`,
-                    steps: isAllZeroCoef
-                        ? [`Karena W = ∅, operasi penjumlahan tidak dapat dipenuhi.`]
-                        : [
-                              `Ambil ū = v̄ = ${renderRowVectorHtml(sampleU)} ∈ W (karena hasil substitusinya = ${d.toMathDisplayHtml()}).`,
-                              `Jumlahkan: ū + v̄ = <strong>${renderRowVectorHtml(sampleSum)}</strong>.`,
-                              `Substitusi ke ruas kiri bidang menghasilkan ${d.toMathDisplayHtml()} + ${formatMathAtom(d)} = <strong>${d2.toMathDisplayHtml()} ≠ ${d.toMathDisplayHtml()}</strong> ⇒ <strong>ū + v̄ ∉ W</strong>.`
-                          ],
-                    desc: isAllZeroCoef
-                        ? "Himpunan kosong tidak dapat menjadi subruang."
-                        : "Penjumlahan dua vektor di bidang menghasilkan konstanta 2d ≠ d, sehingga tidak tertutup."
-                },
-                {
-                    num: "Syarat 4",
-                    name: "Tertutup Perkalian Skalar (kū ∈ W)",
-                    passed: false,
-                    mathHtml: isAllZeroCoef
-                        ? "W = ∅ (tidak ada unsur untuk dikalikan skalar)"
-                        : `${k.toMathDisplayHtml()}ū = ${renderRowVectorHtml(sampleKU)} ⇒ hasil substitusi = ${kd.toMathDisplayHtml()}${k.isOne() ? " (gagal untuk k ≠ 1, misal k = 0)" : ` ≠ ${d.toMathDisplayHtml()}`}`,
-                    steps: isAllZeroCoef
-                        ? [`Karena W = ∅, operasi perkalian skalar tidak dapat dipenuhi.`]
-                        : [
-                              `Hitung ${k.toMathDisplayHtml()}·ū = ${k.toMathDisplayHtml()}·${renderRowVectorHtml(sampleU)} = <strong>${renderRowVectorHtml(sampleKU)}</strong>.`,
-                              `Substitusi ke ruas kiri bidang menghasilkan ${k.toMathDisplayHtml()}·(${d.toMathDisplayHtml()}) = <strong>${kd.toMathDisplayHtml()}</strong>${k.isOne() ? ` (jika k ≠ 1, misalnya k = 0, didapat 0 ≠ ${d.toMathDisplayHtml()})` : ` ≠ ${d.toMathDisplayHtml()}`}.`,
-                              `Maka W <strong>tidak tertutup terhadap perkalian skalar</strong>.`
-                          ],
-                    desc: isAllZeroCoef
-                        ? "Himpunan kosong tidak memenuhi syarat subruang."
-                        : "Perkalian dengan skalar k ≠ 1 menghasilkan kd ≠ d, sehingga tidak tertutup terhadap perkalian skalar."
                 }
             ]
         };
@@ -1611,7 +1540,8 @@
         } = App.Core;
 
         const state = {
-            mode: "euclidean", // euclidean | lincomb | span_indep | subspace_basis | subspace_test
+            mode: "euclidean", // euclidean | lincomb | span | indep | basis | subspace_basis | subspace_test
+            eucTask: "length_distance", // length_distance | add | scalar | dot
             eucDim: 4,
             lcTask: "target", // target | relation
             lcDim: 3,
@@ -1642,6 +1572,7 @@
         const resultOutput = document.getElementById("vs-result-output");
 
         // Sub-kontrol dinamis
+        const eucTaskPills = Array.from(section.querySelectorAll(".vs-euc-task-pill"));
         const eucDimPills = Array.from(section.querySelectorAll(".vs-euc-dim-pill"));
         const lcTaskPills = Array.from(section.querySelectorAll(".vs-lc-task-pill"));
         const lcDimPills = Array.from(section.querySelectorAll(".vs-lc-dim-pill"));
@@ -1698,7 +1629,26 @@
 
         /* ---------------- RENDER INPUT GRIDS ---------------- */
 
+        const EUC_PANEL_SUB = {
+            length_distance: "Menentukan panjang vektor ‖ū‖ &amp; ‖v̄‖ serta jarak antara kedua vektor d(ū, v̄) = ‖ū − v̄‖ dalam bentuk akar eksak (hal. 5–6).",
+            add: "Menentukan hasil penjumlahan dua vektor pada ruang Euclides: ū + v̄ = (u₁ + v₁, …, uₙ + vₙ) (hal. 5).",
+            scalar: "Menentukan hasil perkalian vektor dengan skalar riil sebarang: kū = (ku₁, …, kuₙ) (hal. 5).",
+            dot: "Menentukan hasil perkalian titik (Euclidean inner product): ū • v̄ = u₁v₁ + u₂v₂ + … + uₙvₙ (hal. 5)."
+        };
+
+        function updateEuclideanUiMeta() {
+            const subEl = document.getElementById("vs-euc-panel-sub");
+            const scalarBar = document.getElementById("vs-euc-scalar-bar");
+            if (subEl && EUC_PANEL_SUB[state.eucTask]) {
+                subEl.innerHTML = formatVectorOverbarsHtml(EUC_PANEL_SUB[state.eucTask]);
+            }
+            if (scalarBar) {
+                scalarBar.classList.toggle("hidden", state.eucTask !== "scalar");
+            }
+        }
+
         function renderEuclideanInputs(uVals = null, vVals = null, kVal = null) {
+            updateEuclideanUiMeta();
             const host = document.getElementById("vs-euc-inputs-host");
             const kInput = document.getElementById("vs-euc-scalar-k");
             if (!host) return;
@@ -1733,9 +1683,12 @@
         </div>
       `;
 
-            host.innerHTML = formatVectorOverbarsHtml(
-                buildBox("vs-euc-u", "Vektor ū", `R${n}`, uArr) + buildBox("vs-euc-v", "Vektor v̄", `R${n}`, vArr)
-            );
+            const boxesHtml =
+                state.eucTask === "scalar"
+                    ? buildBox("vs-euc-u", "Vektor ū", `R${n}`, uArr)
+                    : buildBox("vs-euc-u", "Vektor ū", `R${n}`, uArr) + buildBox("vs-euc-v", "Vektor v̄", `R${n}`, vArr);
+
+            host.innerHTML = formatVectorOverbarsHtml(boxesHtml);
         }
 
         function renderLinCombInputs(vecs = null, target = null) {
@@ -1976,14 +1929,13 @@
         `;
             } else if (state.subCase === "mat_det_zero") {
                 host.innerHTML = `
-          <div class="vs-panel-sub">Contoh Hal. 10–11: Himpunan D berisi matriks 2×2 dengan <code>det = 0</code>. Ambil <code>A = [[a, b], [0, 0]]</code> dan <code>B = [[0, 0], [b, a]]</code> dengan <strong>a ≠ ±b</strong>:</div>
+          <div class="vs-panel-sub">Contoh Hal. 10–11: Himpunan D berisi matriks 2×2 dengan <code>det = 0</code>. Ambil <code>A = [[a, b], [0, 0]]</code> dan <code>B = [[0, 0], [b, a]]</code> dengan <strong>a ≠ b</strong>:</div>
           <div class="vs-vectors-grid">
             <div class="vs-vector-box">
-              <div class="vs-vector-box-title"><span>Parameter Penyusun A &amp; B</span><span class="vs-vector-badge">Pilih a ≠ ±b</span></div>
+              <div class="vs-vector-box-title"><span>Parameter Penyusun A &amp; B</span><span class="vs-vector-badge">Pilih a ≠ b</span></div>
               <div class="vs-comp-grid">
                 <div class="vs-comp-field"><label class="vs-comp-label" for="vs-st-a">a</label><input id="vs-st-a" class="vs-num-input" value="3"></div>
                 <div class="vs-comp-field"><label class="vs-comp-label" for="vs-st-b">b</label><input id="vs-st-b" class="vs-num-input" value="1"></div>
-                <div class="vs-comp-field"><label class="vs-comp-label" for="vs-st-k">skalar k</label><input id="vs-st-k" class="vs-num-input" value="2"></div>
               </div>
             </div>
           </div>
@@ -2014,7 +1966,6 @@
                 <div class="vs-comp-field"><label class="vs-comp-label" for="vs-st-q">q</label><input id="vs-st-q" class="vs-num-input" value="2"></div>
                 <div class="vs-comp-field"><label class="vs-comp-label" for="vs-st-r">r</label><input id="vs-st-r" class="vs-num-input" value="-1"></div>
                 <div class="vs-comp-field"><label class="vs-comp-label" for="vs-st-d">d (≠ 0)</label><input id="vs-st-d" class="vs-num-input" value="5"></div>
-                <div class="vs-comp-field"><label class="vs-comp-label" for="vs-st-k">skalar k</label><input id="vs-st-k" class="vs-num-input" value="3"></div>
               </div>
             </div>
           </div>
@@ -2043,13 +1994,16 @@
         function runEuclidean() {
             const host = document.getElementById("vs-euc-inputs-host");
             const kInput = document.getElementById("vs-euc-scalar-k");
+            const task = state.eucTask || "length_distance";
             const check = readValidatedInputs(host);
-            const parsedK = parseNumericInput(kInput ? kInput.value : "2");
+            const parsedK = task === "scalar" ? parseNumericInput(kInput ? kInput.value : "2") : { valid: true, value: 1 };
             if (!check.ok || !parsedK.valid) {
                 if (kInput && !parsedK.valid) kInput.setAttribute("aria-invalid", "true");
                 showError(
                     "Input Komponen Tidak Valid",
-                    "Pastikan seluruh komponen vektor dan skalar k berisi bilangan bulat, desimal, atau pecahan (misal 1/2)."
+                    task === "scalar"
+                        ? "Pastikan seluruh komponen vektor dan skalar k berisi bilangan bulat, desimal, atau pecahan (misal 1/2)."
+                        : "Pastikan seluruh komponen vektor berisi bilangan bulat, desimal, atau pecahan (misal 1/2)."
                 );
                 return;
             }
@@ -2057,70 +2011,168 @@
 
             const n = state.eucDim;
             const uRaw = check.values.slice(0, n);
-            const vRaw = check.values.slice(n, 2 * n);
+            const vRaw = task === "scalar" ? Array(n).fill(0) : check.values.slice(n, 2 * n);
             const res = computeEuclideanSpace(uRaw, vRaw, parsedK.value);
-
-            const sumExprComps = res.u.map((c, i) => `${c.toMathDisplayHtml()} + ${formatMathAtom(res.v[i])}`);
-            const scaleExprComps = res.u.map((c) => `${formatMathAtom(res.k)}·${formatMathAtom(c)}`);
-            const dotTerms = res.u.map((c, i) => `${formatMathAtom(c)}·${formatMathAtom(res.v[i])}`).join(" + ");
-            const dotProducts = res.u.map((c, i) => formatMathAtom(c.mul(res.v[i]))).join(" + ");
 
             const sqExprList = (vec) => vec.map((c) => `${formatMathAtom(c)}²`).join(" + ");
             const sqValList = (vec) => vec.map((c) => c.mul(c).toMathDisplayHtml()).join(" + ");
-
-            const diffExprComps = res.u.map((c, i) => `${c.toMathDisplayHtml()} − ${formatMathAtom(res.v[i])}`);
-            const sumTermsDist = res.u.map((c, i) => `(${c.toMathDisplayHtml()} − ${formatMathAtom(res.v[i])})²`).join(" + ");
-            const diffSqTerms = sqExprList(res.diffVec);
-            const diffSqValues = sqValList(res.diffVec);
-
             const decHint = (sqrtObj) =>
                 sqrtObj.isExactRational ? "" : ` <span class="vec-dec-hint">(≈ ${sqrtObj.decimal.toFixed(4)})</span>`;
 
-            let plot3DHtml = "";
-            if (n === 3) {
-                plot3DHtml = render3DCartesianSvg(
-                    [
-                        { label: "u", coords: res.u.map((c) => c.n / c.d), color: "#2563eb" },
-                        { label: "v", coords: res.v.map((c) => c.n / c.d), color: "#059669" },
-                        { label: "u+v", coords: res.sumVec.map((c) => c.n / c.d), color: "#d97706" }
+            if (task === "add") {
+                const sumExprComps = res.u.map((c, i) => `${c.toMathDisplayHtml()} + ${formatMathAtom(res.v[i])}`);
+                const plot3DHtml =
+                    n === 3
+                        ? render3DCartesianSvg(
+                              [
+                                  { label: "u", coords: res.u.map((c) => c.n / c.d), color: "#2563eb" },
+                                  { label: "v", coords: res.v.map((c) => c.n / c.d), color: "#059669" },
+                                  { label: "u+v", coords: res.sumVec.map((c) => c.n / c.d), color: "#d97706" }
+                              ],
+                              "Visualisasi Penjumlahan Vektor ū + v̄ di R³"
+                          )
+                        : "";
+                const stepHtml = renderStepCardHtml({
+                    badge: "Langkah 1",
+                    title: "Penjumlahan Vektor ū + v̄",
+                    desc: "Jumlahkan setiap komponen yang bersesuaian (u₁ + v₁, u₂ + v₂, …, uₙ + vₙ):",
+                    bodyLines: [
+                        `ū + v̄ = ${renderRowVectorHtml(res.u)} + ${renderRowVectorHtml(res.v)}`,
+                        `= ${renderRowVectorHtml(sumExprComps)} = <span class="vec-formula-highlight">${renderRowVectorHtml(res.sumVec)}</span>`
+                    ]
+                });
+                const verdictHtml = `
+          <div class="vs-verdict-card vs-verdict-card--primary">
+            <span class="vs-verdict-kicker">Hasil Penjumlahan Ruang Euclides R<sup>${n}</sup></span>
+            <div class="vs-verdict-main">ū + v̄ = ${renderRowVectorHtml(res.sumVec)}</div>
+          </div>
+        `;
+                resultOutput.innerHTML = renderAcademicStructureHtml({
+                    diketahuiTitle: `Vektor pada Ruang Euclides R<sup>${n}</sup>`,
+                    diketahuiLines: [
+                        `Ruang vektor: <strong>R<sup>${n}</sup></strong>`,
+                        `Vektor ū = <strong>${renderRowVectorHtml(res.u)}</strong>`,
+                        `Vektor v̄ = <strong>${renderRowVectorHtml(res.v)}</strong>`
                     ],
-                    "Visualisasi Vektor ū, v̄, dan ū + v̄ pada Koordinat Kartesius 3D (R³)"
-                );
+                    ditanyaTitle: "Operasi yang Dicari",
+                    ditanyaLines: [`Tentukan hasil penjumlahan <strong>ū + v̄</strong>.`],
+                    penyelesaianHtml: `<div class="obe-steps-container">${stepHtml}</div>${plot3DHtml}`,
+                    kesimpulanTitle: `Kesimpulan Penjumlahan di R<sup>${n}</sup>`,
+                    kesimpulanLines: [`Jadi, hasil penjumlahan kedua vektor adalah <span class="vec-formula-highlight">ū + v̄ = ${renderRowVectorHtml(res.sumVec)}</span>.`],
+                    verdictHtml
+                });
+                return;
             }
+
+            if (task === "scalar") {
+                const scaleExprComps = res.u.map((c) => `${formatMathAtom(res.k)}·${formatMathAtom(c)}`);
+                const plot3DHtml =
+                    n === 3
+                        ? render3DCartesianSvg(
+                              [
+                                  { label: "u", coords: res.u.map((c) => c.n / c.d), color: "#2563eb" },
+                                  { label: "ku", coords: res.scaledU.map((c) => c.n / c.d), color: "#d97706" }
+                              ],
+                              "Visualisasi Perkalian Skalar kū di R³"
+                          )
+                        : "";
+                const stepHtml = renderStepCardHtml({
+                    badge: "Langkah 1",
+                    title: "Perkalian dengan Skalar Riil (kū)",
+                    desc: "Kalikan skalar k dengan setiap komponen vektor ū: kū = (ku₁, ku₂, …, kuₙ):",
+                    bodyLines: [
+                        `${res.k.toMathDisplayHtml()}·ū = ${res.k.toMathDisplayHtml()}·${renderRowVectorHtml(res.u)}`,
+                        `= ${renderRowVectorHtml(scaleExprComps)} = <span class="vec-formula-highlight">${renderRowVectorHtml(res.scaledU)}</span>`
+                    ]
+                });
+                const verdictHtml = `
+          <div class="vs-verdict-card vs-verdict-card--primary">
+            <span class="vs-verdict-kicker">Hasil Perkalian Skalar Ruang Euclides R<sup>${n}</sup></span>
+            <div class="vs-verdict-main">${res.k.toMathDisplayHtml()}·ū = ${renderRowVectorHtml(res.scaledU)}</div>
+          </div>
+        `;
+                resultOutput.innerHTML = renderAcademicStructureHtml({
+                    diketahuiTitle: `Vektor & Skalar pada Ruang Euclides R<sup>${n}</sup>`,
+                    diketahuiLines: [
+                        `Ruang vektor: <strong>R<sup>${n}</sup></strong>`,
+                        `Vektor ū = <strong>${renderRowVectorHtml(res.u)}</strong>`,
+                        `Skalar riil k = <strong>${res.k.toMathDisplayHtml()}</strong>`
+                    ],
+                    ditanyaTitle: "Operasi yang Dicari",
+                    ditanyaLines: [`Tentukan hasil perkalian skalar <strong>k·ū</strong>.`],
+                    penyelesaianHtml: `<div class="obe-steps-container">${stepHtml}</div>${plot3DHtml}`,
+                    kesimpulanTitle: `Kesimpulan Perkalian Skalar di R<sup>${n}</sup>`,
+                    kesimpulanLines: [`Jadi, hasil perkalian skalar adalah <span class="vec-formula-highlight">${res.k.toMathDisplayHtml()}·ū = ${renderRowVectorHtml(res.scaledU)}</span>.`],
+                    verdictHtml
+                });
+                return;
+            }
+
+            if (task === "dot") {
+                const dotTerms = res.u.map((c, i) => `${formatMathAtom(c)}·${formatMathAtom(res.v[i])}`).join(" + ");
+                const dotProducts = res.u.map((c, i) => formatMathAtom(c.mul(res.v[i]))).join(" + ");
+                const stepHtml = renderStepCardHtml({
+                    badge: "Langkah 1",
+                    title: "Perkalian Titik (Euclidean Inner Product)",
+                    desc: "Kalikan setiap komponen bersesuaian lalu jumlahkan: ū • v̄ = u₁v₁ + u₂v₂ + … + uₙvₙ:",
+                    bodyLines: [
+                        `ū • v̄ = ${dotTerms}`,
+                        `= ${dotProducts} = <span class="vec-formula-highlight">${res.dotUV.toMathDisplayHtml()}</span>`
+                    ]
+                });
+                const verdictHtml = `
+          <div class="vs-verdict-card vs-verdict-card--primary">
+            <span class="vs-verdict-kicker">Hasil Perkalian Titik di R<sup>${n}</sup></span>
+            <div class="vs-verdict-main">ū • v̄ = ${res.dotUV.toMathDisplayHtml()}</div>
+          </div>
+        `;
+                resultOutput.innerHTML = renderAcademicStructureHtml({
+                    diketahuiTitle: `Vektor pada Ruang Euclides R<sup>${n}</sup>`,
+                    diketahuiLines: [
+                        `Ruang vektor: <strong>R<sup>${n}</sup></strong>`,
+                        `Vektor ū = <strong>${renderRowVectorHtml(res.u)}</strong>`,
+                        `Vektor v̄ = <strong>${renderRowVectorHtml(res.v)}</strong>`
+                    ],
+                    ditanyaTitle: "Operasi yang Dicari",
+                    ditanyaLines: [`Tentukan hasil perkalian titik (<em>Euclidean inner product</em>) <strong>ū • v̄</strong>.`],
+                    penyelesaianHtml: `<div class="obe-steps-container">${stepHtml}</div>`,
+                    kesimpulanTitle: `Kesimpulan Perkalian Titik di R<sup>${n}</sup>`,
+                    kesimpulanLines: [`Jadi, hasil perkalian titik adalah <span class="vec-formula-highlight">ū • v̄ = ${res.dotUV.toMathDisplayHtml()}</span>.`],
+                    verdictHtml
+                });
+                return;
+            }
+
+            // Default: Panjang Vektor & Jarak Dua Vektor (Slide 5–6)
+            const sumTermsDist = res.u.map((c, i) => `(${c.toMathDisplayHtml()} − ${formatMathAtom(res.v[i])})²`).join(" + ");
+            const diffSqTerms = sqExprList(res.diffVec);
+            const diffSqValues = sqValList(res.diffVec);
+            const plot3DHtml =
+                n === 3
+                    ? render3DCartesianSvg(
+                          [
+                              { label: "u", coords: res.u.map((c) => c.n / c.d), color: "#2563eb" },
+                              { label: "v", coords: res.v.map((c) => c.n / c.d), color: "#059669" }
+                          ],
+                          "Visualisasi Vektor ū dan v̄ pada Koordinat Kartesius 3D (R³)"
+                      )
+                    : "";
 
             const eucStepsHtml = [
                 renderStepCardHtml({
                     badge: "Langkah 1",
-                    title: "Penjumlahan & Perkalian Skalar",
-                    desc: "Jumlahkan setiap komponen bersesuaian untuk ū + v̄, dan kalikan setiap komponen ū dengan skalar k:",
-                    bodyLines: [
-                        `ū + v̄ = ${renderRowVectorHtml(res.u)} + ${renderRowVectorHtml(res.v)}`,
-                        `= ${renderRowVectorHtml(sumExprComps)} = <strong>${renderRowVectorHtml(res.sumVec)}</strong>`,
-                        `${res.k.toMathDisplayHtml()}·ū = ${res.k.toMathDisplayHtml()}·${renderRowVectorHtml(res.u)}`,
-                        `= ${renderRowVectorHtml(scaleExprComps)} = <strong>${renderRowVectorHtml(res.scaledU)}</strong>`
-                    ]
-                }),
-                renderStepCardHtml({
-                    badge: "Langkah 2",
-                    title: "Perkalian Titik (Euclidean Inner Product)",
-                    desc: "Kalikan pasangan komponen bersesuaian lalu jumlahkan seluruh hasilnya:",
-                    bodyLines: [`ū • v̄ = ${dotTerms}`, `= ${dotProducts} = <strong>${res.dotUV.toMathDisplayHtml()}</strong>`]
-                }),
-                renderStepCardHtml({
-                    badge: "Langkah 3",
                     title: "Panjang Vektor ‖ū‖ dan ‖v̄‖",
-                    desc: "Kuadratkan tiap komponen vektor, jumlahkan, lalu tarik akar kuadratnya:",
+                    desc: "Hitung panjang masing-masing vektor dengan rumus ‖ū‖ = (ū • ū)¹/² = √(u₁² + u₂² + … + uₙ²):",
                     bodyLines: [
                         `‖ū‖ = (ū • ū)<sup>1/2</sup> = √(${sqExprList(res.u)}) = √(${sqValList(res.u)}) = √(${res.normU2.toMathDisplayHtml()}) = <span class="vec-formula-highlight">${res.normU.html}${decHint(res.normU)}</span>`,
                         `‖v̄‖ = (v̄ • v̄)<sup>1/2</sup> = √(${sqExprList(res.v)}) = √(${sqValList(res.v)}) = √(${res.normV2.toMathDisplayHtml()}) = <span class="vec-formula-highlight">${res.normV.html}${decHint(res.normV)}</span>`
                     ]
                 }),
                 renderStepCardHtml({
-                    badge: "Langkah 4",
-                    title: "Selisih Vektor & Jarak d(ū, v̄)",
-                    desc: "Hitung terlebih dahulu vektor selisih ū − v̄, kemudian hitung panjangnya:",
+                    badge: "Langkah 2",
+                    title: "Jarak Kedua Vektor d(ū, v̄)",
+                    desc: "Hitung jarak antara kedua vektor dengan rumus d(ū, v̄) = ‖ū − v̄‖ = √((u₁ − v₁)² + … + (uₙ − vₙ)²):",
                     bodyLines: [
-                        `ū − v̄ = ${renderRowVectorHtml(diffExprComps)} = <strong>${renderRowVectorHtml(res.diffVec)}</strong>`,
                         `d(ū, v̄) = ‖ū − v̄‖ = √(${sumTermsDist})`,
                         `= √(${diffSqTerms}) = √(${diffSqValues}) = √(${res.dist2.toMathDisplayHtml()}) = <span class="vec-formula-highlight">${res.distance.html}${decHint(res.distance)}</span>`
                     ]
@@ -2129,68 +2181,36 @@
 
             const eucVerdictHtml = `
         <div class="vs-verdict-card vs-verdict-card--primary">
-          <span class="vs-verdict-kicker">Ringkasan Hasil Ruang Euclides R<sup>${n}</sup></span>
-          <div class="vs-verdict-main">Panjang &amp; Jarak Dua Vektor di R<sup>${n}</sup></div>
+          <span class="vs-verdict-kicker">Hasil Panjang &amp; Jarak Vektor di R<sup>${n}</sup></span>
+          <div class="vs-verdict-main">Panjang Vektor &amp; Jarak Kedua Vektor di R<sup>${n}</sup></div>
           <div class="vs-verdict-pills">
             <span class="vs-verdict-pill">‖ū‖ = ${res.normU.html}</span>
             <span class="vs-verdict-pill">‖v̄‖ = ${res.normV.html}</span>
             <span class="vs-verdict-pill">d(ū, v̄) = ${res.distance.html}</span>
-            <span class="vs-verdict-pill">ū • v̄ = ${res.dotUV.toMathDisplayHtml()}</span>
-          </div>
-        </div>
-      `;
-
-            const eucMetricsHtml = `
-        <div class="vs-metrics-grid">
-          <div class="vs-metric-card">
-            <span class="vs-metric-label">Penjumlahan (ū + v̄)</span>
-            <div class="vs-metric-val">${renderRowVectorHtml(res.sumVec)}</div>
-          </div>
-          <div class="vs-metric-card">
-            <span class="vs-metric-label">Perkalian Skalar (${res.k.toString()}·ū)</span>
-            <div class="vs-metric-val">${renderRowVectorHtml(res.scaledU)}</div>
-          </div>
-          <div class="vs-metric-card vs-metric-card--highlight">
-            <span class="vs-metric-label">Hasil Kali Titik (ū • v̄)</span>
-            <div class="vs-metric-val">${res.dotUV.toMathDisplayHtml()}</div>
-            <span class="vs-metric-sub">${res.dotUV.isZero() ? "Kedua vektor saling tegak lurus (ortogonal)" : "Euclidean inner product"}</span>
-          </div>
-          <div class="vs-metric-card vs-metric-card--emerald">
-            <span class="vs-metric-label">Jarak d(ū, v̄) = ‖ū − v̄‖</span>
-            <div class="vs-metric-val">${res.distance.html}${decHint(res.distance)}</div>
           </div>
         </div>
       `;
 
             resultOutput.innerHTML = renderAcademicStructureHtml({
-                diketahuiTitle: `Vektor & Skalar pada Ruang Euclides R<sup>${n}</sup>`,
+                diketahuiTitle: `Vektor pada Ruang Euclides R<sup>${n}</sup>`,
                 diketahuiLines: [
                     `Ruang vektor: <strong>R<sup>${n}</sup></strong>`,
                     `Vektor ū = <strong>${renderRowVectorHtml(res.u)}</strong>`,
-                    `Vektor v̄ = <strong>${renderRowVectorHtml(res.v)}</strong>`,
-                    `Skalar riil k = <strong>${res.k.toMathDisplayHtml()}</strong>`
+                    `Vektor v̄ = <strong>${renderRowVectorHtml(res.v)}</strong>`
                 ],
-                ditanyaTitle: "Besaran & Operasi yang Harus Ditentukan",
+                ditanyaTitle: "Besaran yang Dicari",
                 ditanyaLines: [
-                    `a. Hasil penjumlahan <strong>ū + v̄</strong> dan perkalian skalar <strong>k·ū</strong>`,
-                    `b. Hasil perkalian titik (<em>Euclidean inner product</em>) <strong>ū • v̄</strong>`,
-                    `c. Panjang vektor <strong>‖ū‖</strong> dan <strong>‖v̄‖</strong>`,
-                    `d. Jarak antara kedua vektor <strong>d(ū, v̄) = ‖ū − v̄‖</strong>`
+                    `a. Panjang vektor <strong>‖ū‖</strong> dan <strong>‖v̄‖</strong>`,
+                    `b. Jarak antara kedua vektor <strong>d(ū, v̄) = ‖ū − v̄‖</strong>`
                 ],
-                penyelesaianHtml: `
-          <div class="obe-steps-container">${eucStepsHtml}</div>
-          ${plot3DHtml}
-        `,
-                kesimpulanTitle: `Kesimpulan Perhitungan di R<sup>${n}</sup>`,
+                penyelesaianHtml: `<div class="obe-steps-container">${eucStepsHtml}</div>${plot3DHtml}`,
+                kesimpulanTitle: `Kesimpulan Panjang &amp; Jarak di R<sup>${n}</sup>`,
                 kesimpulanLines: [
-                    `Jadi, berdasarkan langkah-langkah penyelesaian di atas diperoleh:`,
-                    `• Hasil operasi: <strong>ū + v̄ = ${renderRowVectorHtml(res.sumVec)}</strong> dan <strong>${res.k.toMathDisplayHtml()}·ū = ${renderRowVectorHtml(res.scaledU)}</strong>`,
-                    `• Perkalian titik: <strong>ū • v̄ = ${res.dotUV.toMathDisplayHtml()}</strong>${res.dotUV.isZero() ? " (kedua vektor ortogonal)" : ""}`,
+                    `Jadi, berdasarkan perhitungan di atas diperoleh:`,
                     `• Panjang vektor: <strong>‖ū‖ = ${res.normU.html}</strong>${decHint(res.normU)} dan <strong>‖v̄‖ = ${res.normV.html}</strong>${decHint(res.normV)}`,
                     `• Jarak kedua vektor: <span class="vec-formula-highlight">d(ū, v̄) = ${res.distance.html}${decHint(res.distance)}</span>`
                 ],
-                verdictHtml: eucVerdictHtml,
-                extraSummaryHtml: eucMetricsHtml
+                verdictHtml: eucVerdictHtml
             });
         }
 
@@ -2249,7 +2269,7 @@
             <div class="vs-verdict-main">${isolatedVecLabel} = ${isolatedExpr}</div>
             <div class="vs-verdict-pills">
               <span class="vs-verdict-pill">${homRelExpr} = 0̄</span>
-              <span class="vs-verdict-pill">Rank = ${res.rrefRes.rank} (Solusi Non-Trivial)</span>
+              <span class="vs-verdict-pill">Solusi Non-Trivial (Terdapat Variabel Bebas)</span>
             </div>
           </div>
         `;
@@ -2556,7 +2576,7 @@
             <span class="vs-verdict-kicker">Hasil Uji Membangun / Span (${spaceLabel})</span>
             <div class="vs-verdict-main">Himpunan ${setLabel} ${res.spansSpace ? "Membangun" : "Tidak Membangun"} ${spaceLabel}</div>
             <div class="vs-verdict-pills">
-              <span class="vs-verdict-pill">Rank = ${res.rrefRes.rank} (Dimensi = ${n})</span>
+              <span class="vs-verdict-pill">${res.spansSpace ? "SPL Selalu Konsisten" : "SPL Bersyarat (Kontradiksi)"}</span>
               ${!res.spansSpace && res.spanConstraints.length ? `<span class="vs-verdict-pill">Syarat pembatas: ${res.spanConstraints.join(" ; ")}</span>` : ""}
             </div>
           </div>
@@ -2673,7 +2693,7 @@
             <div class="vs-verdict-main">Himpunan ${setLabel} ${isIndependent ? "Saling Bebas Linear" : "Bergantung Linear"}</div>
             <div class="vs-verdict-pills">
               <span class="vs-verdict-pill">${isIndependent ? "Solusi Tunggal (Trivial)" : "Solusi Tak Hingga Banyak"}</span>
-              <span class="vs-verdict-pill">Rank = ${homRref.rank} dari ${k} Variabel</span>
+              <span class="vs-verdict-pill">${isIndependent ? `${k} Variabel Utama` : "Terdapat Variabel Bebas"}</span>
             </div>
           </div>
         `;
@@ -2789,7 +2809,7 @@
           <div class="vs-verdict-pills">
             <span class="vs-verdict-pill">${res.spansSpace ? `✓ Membangun ${spaceLabel}` : `✕ Tidak Membangun ${spaceLabel}`}</span>
             <span class="vs-verdict-pill">${res.isIndependent ? "✓ Bebas Linear" : "✕ Bergantung Linear"}</span>
-            ${res.detVal !== null ? `<span class="vs-verdict-pill">det(MK) = ${res.detVal.toMathDisplayHtml()}</span>` : `<span class="vs-verdict-pill">Rank = ${res.rrefRes.rank}</span>`}
+            ${res.detVal !== null ? `<span class="vs-verdict-pill">det(MK) = ${res.detVal.toMathDisplayHtml()}</span>` : `<span class="vs-verdict-pill">${res.rrefRes.rank} Satu Utama (${n} Baris, ${k} Vektor)</span>`}
           </div>
         </div>
       `;
@@ -3073,6 +3093,14 @@
                 k: getVal("vs-st-k")
             };
 
+            if (state.subCase === "plane_offset" && App.Core.toFracSafe(params.d).isZero()) {
+                showError(
+                    "Nilai d Harus Tidak Nol",
+                    "Untuk kasus bidang tidak melalui titik asal (px + qy + rz = d), masukkan nilai d ≠ 0. Untuk d = 0, pilih kasus Bidang R³ Melalui (0,0,0)."
+                );
+                return;
+            }
+
             const res = evaluateSubspaceCase(state.subCase, params);
 
             // Uji secara berurutan 1 -> 4; berhenti di syarat pertama yang gagal
@@ -3191,7 +3219,9 @@
         function applyPreset(presetId) {
             if (presetId === "euc_r4") {
                 setMode("euclidean");
+                state.eucTask = "length_distance";
                 state.eucDim = 4;
+                updateActivePills(eucTaskPills, "euctask", "length_distance");
                 updateActivePills(eucDimPills, "dim", 4);
                 renderEuclideanInputs([1, 1, 2, 3], [2, 2, 1, 1], 2);
                 computeActiveMode();
@@ -3351,6 +3381,16 @@
 
         presetBtns.forEach((btn) => {
             btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+        });
+
+        eucTaskPills.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                state.eucTask = btn.dataset.euctask || "length_distance";
+                updateActivePills(eucTaskPills, "euctask", state.eucTask);
+                hideError();
+                if (resultArea) resultArea.classList.add("hidden");
+                renderEuclideanInputs();
+            });
         });
 
         eucDimPills.forEach((btn) => {
