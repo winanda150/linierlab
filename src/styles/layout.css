@@ -721,11 +721,20 @@
 }
 
 .vec-result-split:has(#vec-plot-host.hidden),
-.vec-result-split--single {
+.vec-result-split--single,
+.vec-result-split--plot3d {
   grid-template-columns: 1fr;
+}
+
+.vec-result-split--plot3d {
+  gap: 1rem;
 }
 
 .vec-plot-sticky {
   position: sticky;
   top: 5rem;
+}
+
+.vec-result-split--plot3d .vec-plot-sticky {
+  position: static;
 }

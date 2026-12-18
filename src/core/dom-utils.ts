@@ -329,58 +329,185 @@ let plot3DCounter = 0;
 
 /**
  * Render Grafik Sistem Koordinat Kartesius 3D (R³) dalam format SVG.
+ * Gaya sumbu R/G/B (x merah, y hijau, z biru), grid bidang xy putus-putus,
+ * skala angka pada tiap sumbu, serta notasi panah vektor.
  */
 export function render3DCartesianSvg(
     vectors: Plot3DVectorItem[],
     title = "Visualisasi Vektor Dimensi Tiga (R³)"
 ): string {
-    const W = 460;
-    const H = 370;
-    const cx = 225;
-    const cy = 200;
+    const W = 880;
+    const H = 520;
     const uid = ++plot3DCounter;
 
-    let maxAbs = 2;
-    vectors.forEach((item) => {
-        item.coords.forEach((v) => {
-            const a = Math.abs(v);
-            if (a > maxAbs) maxAbs = a;
-        });
-    });
-    const axisRange = Math.max(2, Math.ceil(maxAbs + 0.5));
-    const unit = 110 / axisRange;
+    let minX = 0;
+    let maxX = 0;
+    let minY = 0;
+    let maxY = 0;
+    let minZ = 0;
+    let maxZ = 0;
 
-    // Proyeksi standar buku ajar 3D: +x kiri-bawah (-0.64, +0.46), +y kanan (+1, 0), +z atas (0, -1)
-    const proj = (x: number, y: number, z: number) => ({
-        px: cx + (-0.64 * x + 1.0 * y) * unit,
-        py: cy + (0.46 * x - 1.0 * z) * unit
+    vectors.forEach((item) => {
+        const [vx, vy, vz] = item.coords;
+        if (vx < minX) minX = vx;
+        if (vx > maxX) maxX = vx;
+        if (vy < minY) minY = vy;
+        if (vy > maxY) maxY = vy;
+        if (vz < minZ) minZ = vz;
+        if (vz > maxZ) maxZ = vz;
     });
+
+    const xPosMax = Math.max(2, Math.ceil(maxX));
+    const xNegMin = Math.min(-1, Math.floor(minX));
+    const yPosMax = Math.max(2, Math.ceil(maxY));
+    const yNegMin = Math.min(-1, Math.floor(minY));
+    const zPosMax = Math.max(2, Math.ceil(maxZ));
+    const zNegMin = minZ < 0 ? Math.floor(minZ) : 0;
+
+    const xAxisPos = xPosMax + 0.44;
+    const xAxisNeg = xNegMin - 0.36;
+    const yAxisPos = yPosMax + 0.44;
+    const yAxisNeg = yNegMin - 0.36;
+    const zAxisPos = zPosMax + 0.44;
+    const zAxisNeg = zNegMin < 0 ? zNegMin - 0.36 : -0.46;
+
+    // Proyeksi perspektif 3D ala GeoGebra / buku ajar:
+    // +x kiri-bawah (-0.88, +0.32), +y kanan-bawah (+0.92, +0.25), +z atas (0, -1)
+    const rawProj = (x: number, y: number, z: number) => ({
+        rx: -0.88 * x + 0.92 * y,
+        ry: 0.32 * x + 0.25 * y - z
+    });
+
+    const samplePoints = [
+        rawProj(xAxisPos, 0, 0),
+        rawProj(xAxisNeg, 0, 0),
+        rawProj(0, yAxisPos, 0),
+        rawProj(0, yAxisNeg, 0),
+        rawProj(0, 0, zAxisPos),
+        rawProj(0, 0, zAxisNeg),
+        rawProj(xNegMin - 0.2, yNegMin - 0.2, 0),
+        rawProj(xPosMax + 0.2, yNegMin - 0.2, 0),
+        rawProj(xNegMin - 0.2, yPosMax + 0.2, 0),
+        rawProj(xPosMax + 0.2, yPosMax + 0.2, 0),
+        ...vectors.map((v) => rawProj(v.coords[0], v.coords[1], v.coords[2]))
+    ];
+
+    let minRx = Infinity;
+    let maxRx = -Infinity;
+    let minRy = Infinity;
+    let maxRy = -Infinity;
+    samplePoints.forEach(({ rx, ry }) => {
+        if (rx < minRx) minRx = rx;
+        if (rx > maxRx) maxRx = rx;
+        if (ry < minRy) minRy = ry;
+        if (ry > maxRy) maxRy = ry;
+    });
+
+    const padX = 64;
+    const padY = 50;
+    const availW = W - 2 * padX;
+    const availH = H - 2 * padY;
+    const spanRx = Math.max(1, maxRx - minRx);
+    const spanRy = Math.max(1, maxRy - minRy);
+    const unit = Math.min(availW / spanRx, availH / spanRy);
+    const cx = padX + (availW - spanRx * unit) / 2 - minRx * unit;
+    const cy = padY + (availH - spanRy * unit) / 2 - minRy * unit;
+
+    const proj = (x: number, y: number, z: number) => {
+        const { rx, ry } = rawProj(x, y, z);
+        return {
+            px: cx + rx * unit,
+            py: cy + ry * unit
+        };
+    };
 
     const palette = ["#2563eb", "#059669", "#d97706", "#7c3aed", "#dc2626"];
 
-    // Sumbu positif & negatif
-    const xPos = proj(axisRange, 0, 0);
-    const xNeg = proj(-axisRange * 0.88, 0, 0);
-    const yPos = proj(0, axisRange, 0);
-    const yNeg = proj(0, -axisRange * 0.88, 0);
-    const zPos = proj(0, 0, axisRange);
-    const zNeg = proj(0, 0, -axisRange * 0.88);
+    const xPos = proj(xAxisPos, 0, 0);
+    const xNeg = proj(xAxisNeg, 0, 0);
+    const yPos = proj(0, yAxisPos, 0);
+    const yNeg = proj(0, yAxisNeg, 0);
+    const zPos = proj(0, 0, zAxisPos);
+    const zNeg = proj(0, 0, zAxisNeg);
 
+    // Grid bidang xy (z = 0) dengan garis putus-putus
+    const gridPad = 0.25;
     let gridLines = "";
-    const step = axisRange <= 4 ? 1 : Math.ceil(axisRange / 4);
-    for (let t = -Math.floor(axisRange * 0.8); t <= axisRange; t += step) {
-        if (t === 0) continue;
-        const a1 = proj(t, -axisRange * 0.8, 0);
-        const a2 = proj(t, axisRange, 0);
-        gridLines += `<line x1="${a1.px.toFixed(1)}" y1="${a1.py.toFixed(1)}" x2="${a2.px.toFixed(1)}" y2="${a2.py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
-        const b1 = proj(-axisRange * 0.8, t, 0);
-        const b2 = proj(axisRange, t, 0);
-        gridLines += `<line x1="${b1.px.toFixed(1)}" y1="${b1.py.toFixed(1)}" x2="${b2.px.toFixed(1)}" y2="${b2.py.toFixed(1)}" stroke="#e2e8f0" stroke-width="1"/>`;
+    for (let gx = xNegMin; gx <= xPosMax; gx++) {
+        if (gx === 0) continue;
+        const a1 = proj(gx, yNegMin - gridPad, 0);
+        const a2 = proj(gx, yPosMax + gridPad, 0);
+        gridLines += `<line x1="${a1.px.toFixed(1)}" y1="${a1.py.toFixed(1)}" x2="${a2.px.toFixed(1)}" y2="${a2.py.toFixed(1)}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3"/>`;
+    }
+    for (let gy = yNegMin; gy <= yPosMax; gy++) {
+        if (gy === 0) continue;
+        const b1 = proj(xNegMin - gridPad, gy, 0);
+        const b2 = proj(xPosMax + gridPad, gy, 0);
+        gridLines += `<line x1="${b1.px.toFixed(1)}" y1="${b1.py.toFixed(1)}" x2="${b2.px.toFixed(1)}" y2="${b2.py.toFixed(1)}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 3"/>`;
+    }
+
+    // Skala titik dan angka netral pada masing-masing sumbu (x, y, z)
+    const maxTickExtent = Math.max(
+        xPosMax,
+        Math.abs(xNegMin),
+        yPosMax,
+        Math.abs(yNegMin),
+        zPosMax,
+        Math.abs(zNegMin)
+    );
+    const tickStep = maxTickExtent <= 6 ? 1 : Math.ceil(maxTickExtent / 5);
+    let ticksSvg = "";
+
+    for (let tx = xNegMin; tx <= xPosMax; tx++) {
+        if (tx === 0 || tx % tickStep !== 0) continue;
+        const p = proj(tx, 0, 0);
+        ticksSvg += `<circle cx="${p.px.toFixed(1)}" cy="${p.py.toFixed(1)}" r="2.4" fill="#64748b"/>`;
+        ticksSvg += `<text x="${(p.px - 4).toFixed(1)}" y="${(p.py - 8).toFixed(1)}" text-anchor="end" fill="#475569" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600">${tx}</text>`;
+    }
+    for (let ty = yNegMin; ty <= yPosMax; ty++) {
+        if (ty === 0 || ty % tickStep !== 0) continue;
+        const p = proj(0, ty, 0);
+        ticksSvg += `<circle cx="${p.px.toFixed(1)}" cy="${p.py.toFixed(1)}" r="2.4" fill="#64748b"/>`;
+        ticksSvg += `<text x="${(p.px + 4).toFixed(1)}" y="${(p.py - 8).toFixed(1)}" text-anchor="start" fill="#475569" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600">${ty}</text>`;
+    }
+    for (let tz = zNegMin; tz <= zPosMax; tz++) {
+        if (tz === 0 || tz % tickStep !== 0) continue;
+        const p = proj(0, 0, tz);
+        ticksSvg += `<circle cx="${p.px.toFixed(1)}" cy="${p.py.toFixed(1)}" r="2.4" fill="#64748b"/>`;
+        ticksSvg += `<text x="${(p.px - 10).toFixed(1)}" y="${(p.py + 4).toFixed(1)}" text-anchor="end" fill="#475569" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" font-weight="600">${tz}</text>`;
     }
 
     let markerDefs = "";
     let vecSvg = "";
     let legendHtml = "";
+
+    const renderVectorArrowLabel = (
+        lx: number,
+        ly: number,
+        text: string,
+        coordSub: string | null,
+        color: string,
+        anchor: "start" | "middle" | "end",
+        placeAboveTip: boolean
+    ) => {
+        const nameY = placeAboveTip && coordSub ? ly - 15 : ly;
+        const subY = placeAboveTip ? ly : ly + 15;
+        const wApprox = Math.max(10, text.length * 8.5);
+        const cxArrow =
+            anchor === "start" ? lx + wApprox / 2 : anchor === "end" ? lx - wApprox / 2 : lx;
+        const ax1 = cxArrow - 6;
+        const ax2 = cxArrow + 6;
+        const ay = nameY - 15;
+        const subSvg = coordSub
+            ? `<text x="${lx.toFixed(1)}" y="${subY.toFixed(1)}" text-anchor="${anchor}" fill="${color}" fill-opacity="0.92" paint-order="stroke" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">${escapeHtml(coordSub)}</text>`
+            : "";
+        return `
+        <text x="${lx.toFixed(1)}" y="${nameY.toFixed(1)}" text-anchor="${anchor}" fill="${color}" paint-order="stroke" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round" font-family="Plus Jakarta Sans, sans-serif" font-style="italic" font-size="15" font-weight="800">${escapeHtml(text)}</text>
+        <line x1="${ax1.toFixed(1)}" y1="${ay.toFixed(1)}" x2="${ax2.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="${color}" stroke-width="1.4" stroke-linecap="round"/>
+        <polyline points="${(ax2 - 3.2).toFixed(1)},${(ay - 2.3).toFixed(1)} ${ax2.toFixed(1)},${ay.toFixed(1)} ${(ax2 - 3.2).toFixed(1)},${(ay + 2.3).toFixed(1)}" fill="none" stroke="${color}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        ${subSvg}
+      `;
+    };
 
     vectors.forEach((item, idx) => {
         const color = item.color || palette[idx % palette.length];
@@ -388,27 +515,51 @@ export function render3DCartesianSvg(
         const p0 = proj(0, 0, 0);
         const pTip = proj(x, y, z);
         const pXY = proj(x, y, 0);
+        const pXZ = proj(x, 0, z);
+        const pYZ = proj(0, y, z);
         const pX = proj(x, 0, 0);
         const pY = proj(0, y, 0);
+        const pZ = proj(0, 0, z);
 
         const mId = `vs-arrow-${uid}-${idx}`;
         markerDefs += `
-        <marker id="${mId}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-          <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="${color}" />
+        <marker id="${mId}" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.2" markerHeight="6.2" orient="auto-start-reverse">
+          <path d="M 0 1.3 L 10 5 L 0 8.7 z" fill="${color}" />
         </marker>
       `;
 
+        const drawDash = (
+            a: { px: number; py: number },
+            b: { px: number; py: number },
+            opacity: number,
+            width = 1.25
+        ) =>
+            `<line x1="${a.px.toFixed(1)}" y1="${a.py.toFixed(1)}" x2="${b.px.toFixed(1)}" y2="${b.py.toFixed(1)}" stroke="${color}" stroke-opacity="${opacity}" stroke-width="${width}" stroke-dasharray="3.5 3.5"/>`;
+
+        // Balok proyeksi 3D penuh (lantai xy, rusuk tegak, dan tutup atas pada tinggi z)
         if (x !== 0 && y !== 0) {
-            vecSvg += `
-        <line x1="${pX.px.toFixed(1)}" y1="${pX.py.toFixed(1)}" x2="${pXY.px.toFixed(1)}" y2="${pXY.py.toFixed(1)}" stroke="${color}" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="3 3"/>
-        <line x1="${pY.px.toFixed(1)}" y1="${pY.py.toFixed(1)}" x2="${pXY.px.toFixed(1)}" y2="${pXY.py.toFixed(1)}" stroke="${color}" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="3 3"/>
-      `;
+            vecSvg += drawDash(pX, pXY, 0.45, 1.3);
+            vecSvg += drawDash(pY, pXY, 0.45, 1.3);
         }
         if (z !== 0 && (x !== 0 || y !== 0)) {
-            vecSvg += `
-        <line x1="${pXY.px.toFixed(1)}" y1="${pXY.py.toFixed(1)}" x2="${pTip.px.toFixed(1)}" y2="${pTip.py.toFixed(1)}" stroke="${color}" stroke-opacity="0.45" stroke-width="1.3" stroke-dasharray="3 3"/>
-        <circle cx="${pXY.px.toFixed(1)}" cy="${pXY.py.toFixed(1)}" r="2.3" fill="${color}" fill-opacity="0.5"/>
-      `;
+            vecSvg += drawDash(pXY, pTip, 0.55, 1.4);
+            vecSvg += `<circle cx="${pXY.px.toFixed(1)}" cy="${pXY.py.toFixed(1)}" r="2.7" fill="${color}" fill-opacity="0.6"/>`;
+
+            if (x !== 0 && y !== 0) {
+                // Rusuk tegak samping & tutup atas balok 3D menuju (0, 0, z)
+                vecSvg += drawDash(pX, pXZ, 0.28, 1.15);
+                vecSvg += drawDash(pY, pYZ, 0.28, 1.15);
+                vecSvg += drawDash(pZ, pXZ, 0.28, 1.15);
+                vecSvg += drawDash(pZ, pYZ, 0.28, 1.15);
+                vecSvg += drawDash(pXZ, pTip, 0.34, 1.2);
+                vecSvg += drawDash(pYZ, pTip, 0.34, 1.2);
+            } else if (x !== 0) {
+                // Bidang xz (y = 0)
+                vecSvg += drawDash(pZ, pTip, 0.45, 1.3);
+            } else if (y !== 0) {
+                // Bidang yz (x = 0)
+                vecSvg += drawDash(pZ, pTip, 0.45, 1.3);
+            }
         }
 
         const dx = pTip.px - p0.px;
@@ -416,21 +567,40 @@ export function render3DCartesianSvg(
         const len = Math.hypot(dx, dy) || 1;
         const ux = dx / len;
         const uy = dy / len;
-        let lblX = pTip.px + ux * 16;
-        let lblY = pTip.py + uy * 16 + 4;
-        if (ux < -0.35 && uy > 0.2) {
-            lblX -= 6;
-            lblY += 4;
-        }
-        const anchor = ux < -0.25 ? "end" : ux > 0.25 ? "start" : "middle";
-
-        vecSvg += `
-        <line x1="${p0.px.toFixed(1)}" y1="${p0.py.toFixed(1)}" x2="${pTip.px.toFixed(1)}" y2="${pTip.py.toFixed(1)}" stroke="${color}" stroke-width="2.8" stroke-linecap="round" marker-end="url(#${mId})"/>
-        <circle cx="${pTip.px.toFixed(1)}" cy="${pTip.py.toFixed(1)}" r="3.4" fill="${color}"/>
-        <text x="${lblX.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="${anchor}" fill="${color}" font-family="JetBrains Mono, monospace" font-size="12" font-weight="800">${escapeHtml(item.label)}</text>
-      `;
 
         const coordStr = item.coordText || `(${x}, ${y}, ${z})`;
+
+        // Penempatan label & koordinat rapi tanpa menabrak sumbu atau ujung vektor
+        const onZAxis = x === 0 && y === 0 && z !== 0;
+        const onXAxis = y === 0 && z === 0 && x !== 0;
+        const onYAxis = x === 0 && z === 0 && y !== 0;
+        let lblX = pTip.px + ux * 16;
+        let lblY = pTip.py + uy * 16 + 4;
+        let anchor: "start" | "middle" | "end" = ux < -0.25 ? "end" : ux > 0.25 ? "start" : "middle";
+        let placeAboveTip = uy < -0.25;
+
+        if (onZAxis) {
+            lblX = p0.px + 14;
+            lblY = (p0.py + pTip.py) / 2 + 2;
+            anchor = "start";
+            placeAboveTip = false;
+        } else if (onXAxis) {
+            lblX = (p0.px + pTip.px) / 2 + (x > 0 ? 4 : -4);
+            lblY = (p0.py + pTip.py) / 2 + 24;
+            anchor = "middle";
+            placeAboveTip = false;
+        } else if (onYAxis) {
+            lblX = (p0.px + pTip.px) / 2 - (y > 0 ? 4 : -4);
+            lblY = (p0.py + pTip.py) / 2 + 24;
+            anchor = "middle";
+            placeAboveTip = false;
+        }
+
+        vecSvg += `
+        <line x1="${p0.px.toFixed(1)}" y1="${p0.py.toFixed(1)}" x2="${pTip.px.toFixed(1)}" y2="${pTip.py.toFixed(1)}" stroke="${color}" stroke-width="3.4" stroke-linecap="round" marker-end="url(#${mId})"/>
+        <circle cx="${pTip.px.toFixed(1)}" cy="${pTip.py.toFixed(1)}" r="3.6" fill="${color}"/>
+        ${renderVectorArrowLabel(lblX, lblY, item.label, coordStr, color, anchor, placeAboveTip)}
+      `;
         legendHtml += `
         <span class="vec-legend-item">
           <span class="vec-legend-dot" style="background:${color}"></span>
@@ -450,24 +620,19 @@ export function render3DCartesianSvg(
         <svg class="vs-plot3d-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik koordinat 3D untuk vektor: ${escapeHtml(ariaDesc)}">
           <title>${escapeHtml(title)}</title>
           <defs>
-            <marker id="vs-axis-arrow-${uid}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-              <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#64748b" />
-            </marker>
             ${markerDefs}
           </defs>
           <rect width="${W}" height="${H}" fill="#ffffff"/>
           ${gridLines}
-          <line x1="${xNeg.px.toFixed(1)}" y1="${xNeg.py.toFixed(1)}" x2="${xPos.px.toFixed(1)}" y2="${xPos.py.toFixed(1)}" stroke="#64748b" stroke-width="1.6" marker-end="url(#vs-axis-arrow-${uid})"/>
-          <line x1="${yNeg.px.toFixed(1)}" y1="${yNeg.py.toFixed(1)}" x2="${yPos.px.toFixed(1)}" y2="${yPos.py.toFixed(1)}" stroke="#64748b" stroke-width="1.6" marker-end="url(#vs-axis-arrow-${uid})"/>
-          <line x1="${zNeg.px.toFixed(1)}" y1="${zNeg.py.toFixed(1)}" x2="${zPos.px.toFixed(1)}" y2="${zPos.py.toFixed(1)}" stroke="#64748b" stroke-width="1.6" marker-end="url(#vs-axis-arrow-${uid})"/>
-          <text x="${(xPos.px - 14).toFixed(1)}" y="${(xPos.py + 14).toFixed(1)}" fill="#334155" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="800">+x</text>
-          <text x="${(yPos.px + 6).toFixed(1)}" y="${(yPos.py + 4).toFixed(1)}" fill="#334155" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="800">+y</text>
-          <text x="${(zPos.px + 6).toFixed(1)}" y="${(zPos.py + 4).toFixed(1)}" fill="#334155" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="800">+z</text>
-          <text x="${(xNeg.px + 4).toFixed(1)}" y="${(xNeg.py - 5).toFixed(1)}" fill="#94a3b8" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="700">−x</text>
-          <text x="${(yNeg.px - 18).toFixed(1)}" y="${(yNeg.py + 4).toFixed(1)}" fill="#94a3b8" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="700">−y</text>
-          <text x="${(zNeg.px + 6).toFixed(1)}" y="${(zNeg.py + 10).toFixed(1)}" fill="#94a3b8" font-family="Plus Jakarta Sans, sans-serif" font-size="11" font-weight="700">−z</text>
-          <circle cx="${cx}" cy="${cy}" r="3" fill="#0f172a"/>
-          <text x="${cx + 6}" y="${cy + 14}" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">O(0,0,0)</text>
+          <line x1="${xNeg.px.toFixed(1)}" y1="${xNeg.py.toFixed(1)}" x2="${xPos.px.toFixed(1)}" y2="${xPos.py.toFixed(1)}" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/>
+          <line x1="${yNeg.px.toFixed(1)}" y1="${yNeg.py.toFixed(1)}" x2="${yPos.px.toFixed(1)}" y2="${yPos.py.toFixed(1)}" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/>
+          <line x1="${zNeg.px.toFixed(1)}" y1="${zNeg.py.toFixed(1)}" x2="${zPos.px.toFixed(1)}" y2="${zPos.py.toFixed(1)}" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/>
+          ${ticksSvg}
+          <text x="${(xPos.px + 2).toFixed(1)}" y="${(xPos.py + 18).toFixed(1)}" fill="#334155" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="800">x</text>
+          <text x="${(yPos.px - 2).toFixed(1)}" y="${(yPos.py + 18).toFixed(1)}" fill="#334155" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="800">y</text>
+          <text x="${(zPos.px + 10).toFixed(1)}" y="${(zPos.py + 12).toFixed(1)}" fill="#334155" font-family="Plus Jakarta Sans, sans-serif" font-size="14" font-weight="800">z</text>
+          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="3.2" fill="#334155"/>
+          <text x="${(cx - 10).toFixed(1)}" y="${(cy - 8).toFixed(1)}" text-anchor="end" fill="#475569" font-family="Plus Jakarta Sans, sans-serif" font-size="12" font-weight="700">0</text>
           ${vecSvg}
         </svg>
       </figure>

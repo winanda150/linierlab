@@ -959,7 +959,7 @@ function computeVector3DPlotMode(rawVectors, customLabels = null) {
             bodyHtml: `
               <div class="vec-formula-line">1. Tentukan komponen: <strong>x = ${vx.toMathDisplayHtml()}</strong> (${describeAxisMove(vx, "+x (depan-kiri)", "−x (belakang-kanan)")}), <strong>y = ${vy.toMathDisplayHtml()}</strong> (${describeAxisMove(vy, "+y (kanan)", "−y (kiri)")}), <strong>z = ${vz.toMathDisplayHtml()}</strong> (${describeAxisMove(vz, "+z (atas)", "−z (bawah)")}).</div>
               <div class="vec-formula-line">2. Tandai proyeksi pada bidang <em>xy</em> di titik <strong>${projXY}</strong>, lalu tarik garis sejajar sumbu <em>z</em> menuju ujung <strong>${renderRowVectorHtml(vec)}</strong>.</div>
-              <div class="vec-formula-line">3. Tarik anak panah dari titik asal <strong>O(0, 0, 0)</strong> ke titik <strong>${renderRowVectorHtml(vec)}</strong> (notasi basis: ${renderBasisHtml(vec)}).</div>
+              <div class="vec-formula-line">3. Tarik anak panah dari titik asal <strong>O(0, 0, 0)</strong> ke titik <strong>${renderRowVectorHtml(vec)}</strong>.</div>
             `
         };
     });
@@ -978,7 +978,7 @@ function computeVector3DPlotMode(rawVectors, customLabels = null) {
 
     return {
         success: true,
-        diketahuiLines: vectors.map((vec, idx) => `Vektor <strong>${labels[idx]}</strong> = <strong>${renderRowVectorHtml(vec)}</strong> (${renderBasisHtml(vec)})`),
+        diketahuiLines: vectors.map((vec, idx) => `Vektor <strong>${labels[idx]}</strong> = <strong>${renderRowVectorHtml(vec)}</strong>`),
         ditanyaLines: [`Gambarkan vektor-vektor dimensi tiga tersebut pada sistem koordinat Kartesius 3D (<strong>R³</strong>).`],
         kesimpulanLines: [
             `Ketiga sumbu (+x, +y, +z) berpotongan di O(0, 0, 0), dan masing-masing vektor digambar dari titik asal menuju koordinat ujungnya sesuai grafik di samping.`
@@ -1711,9 +1711,11 @@ function init() {
             : res.plotData
               ? `<div class="vec-plot-sticky">${renderVector2DPlotSvg(res.plotData)}</div>`
               : "";
-        const penyelesaianHtml = plotHtml
-            ? `<div class="vec-result-split"><div class="obe-steps-container">${stepsHtml}</div>${plotHtml}</div>`
-            : `<div class="obe-steps-container">${stepsHtml}</div>`;
+        const penyelesaianHtml = res.customPlotHtml
+            ? `<div class="vec-result-split vec-result-split--plot3d">${plotHtml}<div class="obe-steps-container">${stepsHtml}</div></div>`
+            : plotHtml
+              ? `<div class="vec-result-split"><div class="obe-steps-container">${stepsHtml}</div>${plotHtml}</div>`
+              : `<div class="obe-steps-container">${stepsHtml}</div>`;
 
         const summaryCardHtml = `
     <div class="spl-solution-card">

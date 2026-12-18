@@ -539,6 +539,7 @@
 
 /* Grafik Bidang Koordinat R² */
 .vec-plot-card {
+  margin: 0;
   background: var(--bg-subtle);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
