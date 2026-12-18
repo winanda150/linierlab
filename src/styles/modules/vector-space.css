@@ -616,6 +616,43 @@
   color: var(--danger-deep);
 }
 
+#section-vector-space .option-pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.vs-det-cofactor-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  overflow-x: auto;
+  padding: 0.35rem 0;
+}
+
+.vs-det-bars {
+  display: inline-flex;
+  align-items: center;
+  border-left: 2px solid var(--text-main);
+  border-right: 2px solid var(--text-main);
+  padding: 0.15rem 0.38rem;
+  border-radius: 2px;
+}
+
+.vs-det-bars table {
+  border-collapse: collapse;
+}
+
+.vs-det-bars td {
+  padding: 0.14rem 0.38rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
 @media (max-width: 640px) {
   .vs-vectors-grid,
   .vs-mat2-grid-wrap,

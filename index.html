@@ -6,6 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description"
     content="LinierLab: Dashboard interaktif komputasi Aljabar Linier untuk kalkulator pecahan eksak, operasi matriks, vektor R² & R³, ruang vektor (subruang, basis, rank, nulitas), serta SPL Gauss & Gauss-Jordan.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#1e40af">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="id_ID">
+  <meta property="og:title" content="LinierLab - Studio Komputasi Aljabar Linier">
+  <meta property="og:description"
+    content="Studio komputasi Aljabar Linier interaktif dengan aritmatika pecahan eksak, mesin OBE anti-pecahan langkah demi langkah, visualisasi vektor R²/R³, dan AI Matrix Modeler.">
   <title>LinierLab - Studio Komputasi Aljabar Linier</title>
   <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
 
@@ -17,33 +24,23 @@
     rel="stylesheet">
 
   <!-- Modular Stylesheets -->
-  <link rel="stylesheet" href="src/css/variables.css">
-  <link rel="stylesheet" href="src/css/base.css">
-  <link rel="stylesheet" href="src/css/dashboard.css">
-  <link rel="stylesheet" href="src/css/components.css">
-  <link rel="stylesheet" href="src/css/calculator.css">
-  <link rel="stylesheet" href="src/css/matrix-operations.css">
-  <link rel="stylesheet" href="src/css/vector-operations.css">
-  <link rel="stylesheet" href="src/css/vector-space.css">
-  <link rel="stylesheet" href="src/css/spl-obe.css">
-  <link rel="stylesheet" href="src/css/ai-modeler.css">
-  <link rel="stylesheet" href="src/css/responsive.css">
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/base.css">
+  <link rel="stylesheet" href="/src/styles/layout.css">
+  <link rel="stylesheet" href="/src/styles/components.css">
+  <link rel="stylesheet" href="/src/styles/modules/calculator.css">
+  <link rel="stylesheet" href="/src/styles/modules/matrix-operations.css">
+  <link rel="stylesheet" href="/src/styles/modules/vector-operations.css">
+  <link rel="stylesheet" href="/src/styles/modules/vector-space.css">
+  <link rel="stylesheet" href="/src/styles/modules/spl-obe.css">
+  <link rel="stylesheet" href="/src/styles/modules/ai-modeler.css">
+  <link rel="stylesheet" href="/src/styles/responsive.css">
 
   <!-- GSAP 3 Animation Engine -->
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js" defer></script>
 
-  <!-- Modular Scripts (Berurutan dengan defer, kompatibel lokal & GitHub Pages) -->
-  <script src="src/js/core/dom-utils.js" defer></script>
-  <script src="src/js/core/fraction.js" defer></script>
-  <script src="src/js/core/math-helpers.js" defer></script>
-  <script src="src/js/modules/quick-calculator.js" defer></script>
-  <script src="src/js/modules/matrix-operations.js" defer></script>
-  <script src="src/js/modules/vector-operations.js" defer></script>
-  <script src="src/js/modules/vector-space.js" defer></script>
-  <script src="src/js/modules/spl-solver.js" defer></script>
-  <script src="src/js/modules/upload-animator.js" defer></script>
-  <script src="src/js/modules/ai-story-modeler.js" defer></script>
-  <script src="src/js/main.js" defer></script>
+  <!-- ES Module Entry Point (Vite) -->
+  <script type="module" src="/src/main.js"></script>
 </head>
 
 <body>
@@ -696,6 +693,9 @@
                 <button type="button" class="option-pill vec-mode-pill" data-mode="story" aria-pressed="false">
                   Soal Perpindahan
                 </button>
+                <button type="button" class="option-pill vec-mode-pill" data-mode="plot3d" aria-pressed="false">
+                  Gambar Vektor 3D
+                </button>
               </div>
             </div>
 
@@ -733,6 +733,9 @@
             <button type="button" class="vec-preset-btn" data-preset="motor">Motor (8T 6U 3B 2S)</button>
             <button type="button" class="vec-preset-btn" data-preset="drone">Drone P₀ + A</button>
             <button type="button" class="vec-preset-btn" data-preset="robot">Robot 3·A</button>
+            <button type="button" class="vec-preset-btn" data-preset="plot3d_ijk">3D: i, j, k</button>
+            <button type="button" class="vec-preset-btn" data-preset="plot3d_b">3D: (2,4,6)…</button>
+            <button type="button" class="vec-preset-btn" data-preset="plot3d_c">3D: (−3,−2,4)…</button>
           </div>
 
           <details class="guide-disclosure">
@@ -852,6 +855,24 @@
             </div>
           </div>
 
+          <div id="vec-panel-plot3d" class="hidden">
+            <div class="vec-panel-card vec-panel-card--single">
+              <h2 class="vec-panel-title">Gambar Vektor Dimensi Tiga (R³) pada Koordinat Kartesius</h2>
+              <p class="vec-panel-sub">Masukkan 1 hingga 3 vektor di ruang <strong>R³ (x, y, z)</strong> untuk digambarkan pada sistem koordinat Kartesius 3D lengkap dengan garis bantu proyeksi.</p>
+
+              <div class="control-row">
+                <span class="control-label">Jumlah Vektor:</span>
+                <div class="pill-group" role="group" aria-label="Jumlah Vektor 3D">
+                  <button type="button" class="option-pill vec-3d-count-pill" data-count="1" aria-pressed="false">1 Vektor</button>
+                  <button type="button" class="option-pill vec-3d-count-pill" data-count="2" aria-pressed="false">2 Vektor</button>
+                  <button type="button" class="option-pill vec-3d-count-pill active" data-count="3" aria-pressed="true">3 Vektor</button>
+                </div>
+              </div>
+
+              <div id="vec-3d-inputs-host" class="vs-vectors-grid"></div>
+            </div>
+          </div>
+
           <button type="button" id="vec-btn-compute" class="submit-btn">
             Selesaikan Vektor
           </button>
@@ -887,6 +908,9 @@
                 <button type="button" class="option-pill vs-mode-pill" data-mode="basis" aria-pressed="false">
                   Basis
                 </button>
+                <button type="button" class="option-pill vs-mode-pill" data-mode="dimensi" aria-pressed="false">
+                  Dimensi
+                </button>
                 <button type="button" class="option-pill vs-mode-pill" data-mode="subspace_basis" aria-pressed="false">
                   Basis Subruang (Rank &amp; Nulitas)
                 </button>
@@ -905,9 +929,10 @@
             <button type="button" class="vs-preset-btn" data-preset="lc_rel">Bentuk Komb. Linear (Hal. 19)</button>
             <button type="button" class="vs-preset-btn" data-preset="span_fail">Tak Membangun R³</button>
             <button type="button" class="vs-preset-btn" data-preset="dep_r3">Bergantung Linear</button>
-            <button type="button" class="vs-preset-btn" data-preset="basis_m22">Basis M₂ₓ₂ (det=48)</button>
-            <button type="button" class="vs-preset-btn" data-preset="quiz_m22">Kuis Basis H</button>
-            <button type="button" class="vs-preset-btn" data-preset="basis_ijk">Basis i, j, k (3D)</button>
+            <button type="button" class="vs-preset-btn" data-preset="basis_ex1">Basis R³ (OBE)</button>
+            <button type="button" class="vs-preset-btn" data-preset="basis_ex2">Basis R³ (Det)</button>
+            <button type="button" class="vs-preset-btn" data-preset="basis_ex_r2">Bukan Basis R²</button>
+            <button type="button" class="vs-preset-btn" data-preset="basis_spl">Dimensi SPL</button>
             <button type="button" class="vs-preset-btn" data-preset="rank_3x4">Rank &amp; Basis 3×4</button>
             <button type="button" class="vs-preset-btn" data-preset="nullity_4x4">Ruang Solusi &amp; Nulitas</button>
             <button type="button" class="vs-preset-btn" data-preset="sub_det0">Subruang det=0</button>
@@ -956,14 +981,18 @@
                 </div>
                 <div class="vs-roadmap-card">
                   <strong>5. Basis</strong>
-                  <span>Susun matriks koefisien MK → uji det(MK) ≠ 0 atau OBE simbolik untuk syarat membangun &amp; bebas linear (hal. 29–32).</span>
+                  <span>Periksa apakah himpunan vektor merupakan basis di Rⁿ (membangun &amp; bebas linear) menggunakan Cara OBE atau Cara Determinan.</span>
                 </div>
                 <div class="vs-roadmap-card">
-                  <strong>6. Basis Subruang (Rank &amp; Nulitas)</strong>
+                  <strong>6. Dimensi</strong>
+                  <span>Tentukan basis &amp; dimensi ruang penyelesaian sistem persamaan linear homogen Ax = 0̄ lewat OBE dan pemisalan parameter.</span>
+                </div>
+                <div class="vs-roadmap-card">
+                  <strong>7. Basis Subruang (Rank &amp; Nulitas)</strong>
                   <span>Terpisah sesuai slide: <strong>Ruang Kolom, Baris &amp; Rank</strong> (OBE A &amp; Aᵀ, hal. 33–35) dan <strong>Ruang Solusi &amp; Nulitas</strong> (SPL homogen Ax = 0, hal. 36–37).</span>
                 </div>
                 <div class="vs-roadmap-card">
-                  <strong>7. Uji Subruang &amp; 10 Aksioma</strong>
+                  <strong>8. Uji Subruang &amp; 10 Aksioma</strong>
                   <span>Uji berurutan ke-4 syarat subruang: W ≠ ∅, W ⊆ V, tertutup penjumlahan, dan tertutup perkalian skalar.</span>
                 </div>
               </div>
@@ -1035,7 +1064,7 @@
             </div>
           </div>
 
-          <!-- Panel 3: Membangun / Bebas Linear / Basis (Terpisah sesuai tab aktif) -->
+          <!-- Panel 3: Membangun / Bebas Linear (Terpisah sesuai tab aktif) -->
           <div id="vs-panel-span-indep" class="hidden">
             <div class="vs-panel-card">
               <div class="vs-panel-header">
@@ -1076,6 +1105,76 @@
               </div>
 
               <div id="vs-si-inputs-host" class="vs-vectors-grid"></div>
+            </div>
+          </div>
+
+          <!-- Panel 3B: Basis (Materi Basis dan Dimensi) -->
+          <div id="vs-panel-basis" class="hidden">
+            <div class="vs-panel-card">
+              <div class="vs-panel-header">
+                <h2 id="vs-basis-panel-title" class="vs-panel-title">Uji Basis Ruang Vektor (Rⁿ)</h2>
+              </div>
+              <p id="vs-basis-panel-sub" class="vs-panel-sub">Periksa apakah himpunan vektor merupakan basis di Rⁿ (membangun dan bebas linear) menggunakan Cara OBE atau Cara Determinan.</p>
+
+              <div class="control-row">
+                <span class="control-label">Metode Uji Basis:</span>
+                <div class="pill-group" role="group" aria-label="Metode Uji Basis">
+                  <button type="button" class="option-pill vs-basis-method-pill active" data-basismethod="obe" aria-pressed="true">Cara OBE (Membangun → Bebas Linear)</button>
+                  <button type="button" class="option-pill vs-basis-method-pill" data-basismethod="det" aria-pressed="false">Cara Determinan (Matriks Persegi)</button>
+                </div>
+              </div>
+              <p id="vs-basis-method-hint" class="vs-panel-sub hidden"></p>
+
+              <div class="control-row">
+                <span class="control-label">Dimensi Ruang:</span>
+                <div class="pill-group" role="group" aria-label="Dimensi Ruang Basis">
+                  <button type="button" class="option-pill vs-basis-dim-pill" data-dim="2" aria-pressed="false">R²</button>
+                  <button type="button" class="option-pill vs-basis-dim-pill active" data-dim="3" aria-pressed="true">R³</button>
+                  <button type="button" class="option-pill vs-basis-dim-pill" data-dim="4" aria-pressed="false">R⁴</button>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <span class="control-label">Jumlah Vektor:</span>
+                <div class="pill-group" role="group" aria-label="Jumlah Vektor Uji Basis">
+                  <button type="button" class="option-pill vs-basis-count-pill" data-count="2" aria-pressed="false">2 Vektor</button>
+                  <button type="button" class="option-pill vs-basis-count-pill active" data-count="3" aria-pressed="true">3 Vektor</button>
+                  <button type="button" class="option-pill vs-basis-count-pill" data-count="4" aria-pressed="false">4 Vektor</button>
+                </div>
+              </div>
+
+              <div id="vs-basis-inputs-host" class="vs-vectors-grid"></div>
+            </div>
+          </div>
+
+          <!-- Panel 3C: Dimensi (Ruang Penyelesaian SPL Homogen) -->
+          <div id="vs-panel-dimensi" class="hidden">
+            <div class="vs-panel-card">
+              <div class="vs-panel-header">
+                <h2 class="vs-panel-title">Dimensi dari Basis Ruang Penyelesaian SPL Homogen</h2>
+              </div>
+              <p class="vs-panel-sub">Tentukan basis dan dimensi untuk ruang penyelesaian sistem persamaan linear homogen Ax = 0̄ melalui OBE dan pemisalan parameter.</p>
+
+              <div class="control-row">
+                <span class="control-label">Jumlah Persamaan (m):</span>
+                <div class="pill-group" role="group" aria-label="Jumlah Persamaan SPL Homogen">
+                  <button type="button" class="option-pill vs-dim-spl-row-pill" data-rows="2" aria-pressed="false">2 Persamaan</button>
+                  <button type="button" class="option-pill vs-dim-spl-row-pill active" data-rows="3" aria-pressed="true">3 Persamaan</button>
+                  <button type="button" class="option-pill vs-dim-spl-row-pill" data-rows="4" aria-pressed="false">4 Persamaan</button>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <span class="control-label">Jumlah Variabel (n):</span>
+                <div class="pill-group" role="group" aria-label="Jumlah Variabel SPL Homogen">
+                  <button type="button" class="option-pill vs-dim-spl-col-pill" data-cols="2" aria-pressed="false">2 Variabel</button>
+                  <button type="button" class="option-pill vs-dim-spl-col-pill active" data-cols="3" aria-pressed="true">3 Variabel</button>
+                  <button type="button" class="option-pill vs-dim-spl-col-pill" data-cols="4" aria-pressed="false">4 Variabel</button>
+                </div>
+              </div>
+
+              <p class="vs-panel-sub">Isi koefisien sistem persamaan linear homogen (ruas kanan otomatis = 0):</p>
+              <div id="vs-dim-spl-matrix-host" class="vs-matrix-input-scroll"></div>
             </div>
           </div>
 

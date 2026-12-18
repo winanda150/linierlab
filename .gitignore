@@ -5,10 +5,12 @@ desktop.ini
 *.log
 .vscode/
 
-# Dependensi & Lingkungan Lokal
+# Dependensi, Build & Lingkungan Lokal
 node_modules/
+dist/
+coverage/
 .env
 .env.local
 
-# Materi & Dokumen
-docs/
+# Materi Kuliah Lokal (file PPT/PDF besar tetap lokal, dokumentasi .md ikut di-track Git)
+docs/materi-aljabar/

@@ -1,0 +1,28 @@
+{
+  "name": "linierlab",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Studio Komputasi Aljabar Linier interaktif berbasis aritmatika pecahan eksak, mesin OBE terpusat anti-pecahan, vektor R2/R3, ruang vektor, dan AI Matrix Modeler.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "format": "prettier --write \"src/**/*.{js,ts,css}\" \"tests/**/*.js\" \"index.html\" \"*.js\" \"*.json\"",
+    "format:check": "prettier --check \"src/**/*.{js,ts,css}\" \"tests/**/*.js\" \"index.html\" \"*.js\" \"*.json\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "eslint": "^9.22.0",
+    "globals": "^16.0.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1",
+    "vite": "^6.2.1",
+    "vitest": "^3.0.8"
+  }
+}
