@@ -652,7 +652,7 @@ function computeVectorEquality(rawLeftExprs, rawRightExprs, targetExprRaw = "") 
         const mixedPart = targetResult.mixedHtml ? ` = <strong>${targetResult.mixedHtml}</strong>` : "";
         steps.push({
             badge: "Substitusi Target",
-            title: `Hitung Nilai ${escapeHtml(targetResult.expr)}`,
+            title: `Hitung Nilai ${targetResult.expr}`,
             desc: "Substitusi nilai variabel yang telah diperoleh ke dalam pertanyaan soal:",
             bodyHtml: `
       <div class="vec-formula-line vec-formula-highlight">
@@ -954,7 +954,7 @@ function computeVector3DPlotMode(rawVectors, customLabels = null) {
         const projXY = `(${vx.toMathDisplayHtml()}, ${vy.toMathDisplayHtml()}, 0)`;
         return {
             badge: "Plot 3D",
-            title: `Gambarkan Vektor ${lbl} = ${renderRowVectorHtml(vec)}`,
+            title: `Gambarkan Vektor ${lbl} = (${vec.map((c) => c.toString()).join(", ")})`,
             desc: `Tentukan titik proyeksi di bidang xy terlebih dahulu, lalu naik/turun sejajar sumbu z:`,
             bodyHtml: `
               <div class="vec-formula-line">1. Tentukan komponen: <strong>x = ${vx.toMathDisplayHtml()}</strong> (${describeAxisMove(vx, "+x (depan-kiri)", "−x (belakang-kanan)")}), <strong>y = ${vy.toMathDisplayHtml()}</strong> (${describeAxisMove(vy, "+y (kanan)", "−y (kiri)")}), <strong>z = ${vz.toMathDisplayHtml()}</strong> (${describeAxisMove(vz, "+z (atas)", "−z (bawah)")}).</div>
@@ -1315,6 +1315,8 @@ function init() {
             num.textContent = `#${idx + 1}`;
 
             const kindSel = document.createElement("select");
+            kindSel.id = `vec-story-kind-${idx}`;
+            kindSel.name = `vec_story_kind_${idx}`;
             kindSel.className = "vec-story-select";
             kindSel.setAttribute("aria-label", `Jenis langkah ${idx + 1}`);
             kindSel.innerHTML = `
@@ -1340,6 +1342,8 @@ function init() {
             if (st.kind === "custom") {
                 const inpDx = document.createElement("input");
                 inpDx.type = "text";
+                inpDx.id = `vec-story-dx-${idx}`;
+                inpDx.name = `vec_story_dx_${idx}`;
                 inpDx.className = "vec-story-num-input";
                 inpDx.value = st.dx ?? "0";
                 inpDx.placeholder = "dx";
@@ -1350,6 +1354,8 @@ function init() {
 
                 const inpDy = document.createElement("input");
                 inpDy.type = "text";
+                inpDy.id = `vec-story-dy-${idx}`;
+                inpDy.name = `vec_story_dy_${idx}`;
                 inpDy.className = "vec-story-num-input";
                 inpDy.value = st.dy ?? "0";
                 inpDy.placeholder = "dy";
@@ -1360,6 +1366,8 @@ function init() {
 
                 const inpScale = document.createElement("input");
                 inpScale.type = "text";
+                inpScale.id = `vec-story-scale-${idx}`;
+                inpScale.name = `vec_story_scale_${idx}`;
                 inpScale.className = "vec-story-num-input";
                 inpScale.value = st.scale ?? "1";
                 inpScale.placeholder = "kali";
@@ -1380,6 +1388,8 @@ function init() {
             } else {
                 const inpDist = document.createElement("input");
                 inpDist.type = "text";
+                inpDist.id = `vec-story-dist-${idx}`;
+                inpDist.name = `vec_story_dist_${idx}`;
                 inpDist.className = "vec-story-num-input";
                 inpDist.value = st.scale ?? "1";
                 inpDist.placeholder = "Jarak";

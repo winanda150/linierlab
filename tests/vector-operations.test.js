@@ -52,6 +52,8 @@ describe("Operasi Vektor R² & R³ (vector-operations.js)", () => {
             ["0", "0", "1"]
         ]);
         expect(rA.success).toBe(true);
+        expect(rA.steps[0].title).toBe("Gambarkan Vektor i = (1, 0, 0)");
+        expect(rA.steps[0].title).not.toContain("<");
         const rAText = stripHtml(rA.summaryValueHtml);
         expect(rAText).toContain("i = (1, 0, 0)");
         expect(rAText).toContain("j = (0, 1, 0)");
